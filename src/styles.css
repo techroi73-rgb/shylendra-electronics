@@ -1,0 +1,244 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Shylendra Electronics — Premium industrial design tokens.
+ * Deep navy + electric blue + amber CTA. All colors in HSL for oklch-free mixing.
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-electric: var(--electric);
+  --color-amber-cta: var(--amber-cta);
+  --color-silver: var(--silver);
+
+  --shadow-elegant: 0 20px 45px -25px color-mix(in oklab, var(--navy-deep) 55%, transparent);
+  --shadow-card: 0 8px 24px -12px color-mix(in oklab, var(--navy-deep) 35%, transparent);
+  --gradient-hero: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 60%, color-mix(in oklab, var(--electric) 55%, var(--navy)) 100%);
+  --gradient-accent: linear-gradient(135deg, var(--electric) 0%, color-mix(in oklab, var(--electric) 55%, var(--navy-deep)) 100%);
+}
+
+:root {
+  --radius: 0.5rem;
+
+  /* Shylendra brand: Red #E31E24, Deep Navy #002B5C, Dark Blue #0A2A4D */
+  --navy-deep: oklch(0.26 0.09 260);          /* #002B5C */
+  --navy: oklch(0.30 0.08 260);               /* #0A2A4D */
+  --electric: oklch(0.55 0.22 27);            /* Primary Red #E31E24 - used for accents */
+  --amber-cta: oklch(0.55 0.22 27);           /* Red CTA (aliased to red) */
+  --silver: oklch(0.86 0.01 250);
+
+  --background: oklch(1 0 0);                 /* #FFFFFF */
+  --foreground: oklch(0.20 0.02 260);         /* #111827 */
+
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.20 0.02 260);
+
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.20 0.02 260);
+
+  --primary: oklch(0.55 0.22 27);             /* Red primary */
+  --primary-foreground: oklch(1 0 0);
+
+  --secondary: oklch(0.97 0.01 250);          /* #F8FAFC */
+  --secondary-foreground: oklch(0.26 0.09 260);
+
+  --muted: oklch(0.97 0.01 250);
+  --muted-foreground: oklch(0.53 0.02 260);   /* #6B7280 */
+
+  --accent: oklch(0.55 0.22 27);              /* Red accent */
+  --accent-foreground: oklch(1 0 0);
+
+  --destructive: oklch(0.55 0.22 27);
+  --destructive-foreground: oklch(1 0 0);
+
+  --border: oklch(0.92 0.01 250);             /* #E5E7EB */
+  --input: oklch(0.92 0.01 250);
+  --ring: oklch(0.55 0.22 27);
+}
+
+.dark {
+  --background: oklch(0.16 0.04 260);
+  --foreground: oklch(0.97 0.005 250);
+  --card: oklch(0.22 0.05 260);
+  --card-foreground: oklch(0.97 0.005 250);
+  --popover: oklch(0.22 0.05 260);
+  --popover-foreground: oklch(0.97 0.005 250);
+  --primary: oklch(0.62 0.19 245);
+  --primary-foreground: oklch(0.99 0.005 250);
+  --secondary: oklch(0.28 0.07 258);
+  --secondary-foreground: oklch(0.97 0.005 250);
+  --muted: oklch(0.28 0.07 258);
+  --muted-foreground: oklch(0.72 0.03 255);
+  --accent: oklch(0.75 0.17 65);
+  --accent-foreground: oklch(0.19 0.05 260);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.62 0.19 245);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4, h5 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+@utility container-page {
+  width: min(96%, 1600px);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 2.5vw, 40px);
+}
+
+@utility container-text {
+  width: min(96%, 800px);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 2.5vw, 40px);
+}
+
+@utility bg-grid-pattern {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--electric) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--electric) 12%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* ===== Premium Navbar ===== */
+@keyframes nav-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes nav-shimmer {
+  0%   { transform: translateX(-40%); }
+  100% { transform: translateX(140%); }
+}
+@keyframes nav-circuit-pulse {
+  0%, 100% { opacity: 0.10; }
+  50%      { opacity: 0.22; }
+}
+
+.animate-nav-in { animation: nav-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+.nav-shimmer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg,
+    transparent 20%,
+    rgba(120, 180, 255, 0.08) 45%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(120, 180, 255, 0.08) 55%,
+    transparent 80%);
+  transform: translateX(-40%);
+  animation: nav-shimmer 7s linear infinite;
+  pointer-events: none;
+}
+
+.nav-circuit {
+  background-image:
+    linear-gradient(rgba(120,180,255,0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,180,255,0.35) 1px, transparent 1px),
+    radial-gradient(circle at 85% 50%, rgba(120,180,255,0.25) 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 30%, rgba(227,30,36,0.35) 0 2px, transparent 3px);
+  background-size: 36px 36px, 36px 36px, 36px 36px, 44px 44px;
+  animation: nav-circuit-pulse 6s ease-in-out infinite;
+  mask-image: linear-gradient(90deg, transparent 0%, black 55%, black 100%);
+}
+
+.nav-link {
+  position: relative;
+  color: rgba(255,255,255,0.82);
+  transition: color 0.2s ease;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 12px; right: 12px; bottom: 6px;
+  height: 2px;
+  background: linear-gradient(90deg, hsl(0,80%,55%), hsl(0,72%,48%));
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
+}
+.nav-link:hover { color: #fff; }
+.nav-link:hover::after { transform: scaleX(1); }
+.nav-link-active { color: #fff !important; }
+.nav-link-active::after { transform: scaleX(1); }
+
+
+/* ===== Light navbar links ===== */
+.nav-link-light {
+  position: relative;
+  transition: color 0.2s ease;
+}
+.nav-link-light::after {
+  content: "";
+  position: absolute;
+  left: 16px; right: 16px; bottom: 4px;
+  height: 2px;
+  background: #E71920;
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
+}
+.nav-link-light:hover { color: #E71920; }
+.nav-link-light:hover::after { transform: scaleX(1); }
+.nav-link-light-active { color: #E71920 !important; }
+.nav-link-light-active::after { transform: scaleX(1); }
