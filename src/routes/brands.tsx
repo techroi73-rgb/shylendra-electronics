@@ -63,7 +63,7 @@ const BRAND_META: Omit<Brand,"categories" |"industries">[] = [
  about:
 "CHAUVIN ARNOUX designs, manufactures and commercializes a broad offering of portable and laboratory measuring instruments for use in the electrical and electronics sectors and for measuring physical quantities.",
  color:"from-blue-600 to-blue-800",
- logo:"/assets/brands/chauvin-arnoux-metrix-logo.png",
+ logo: "/assets/brands/chauvin-arnoux-new.png",
  },
  {
  id:"doble",
@@ -165,8 +165,8 @@ function BrandsPage() {
  >
  <div className={`bg-gradient-to-br ${b.color} p-6 text-white`}>
  <div className="flex items-center gap-3">
- <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-white/15 p-2 ring-1 ring-white/20 backdrop-blur">
- <BrandLogo brand={b} className="h-full w-full" invert />
+ <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl bg-white p-0 shadow-sm ring-1 ring-slate-200">
+ <BrandLogo brand={b} className="h-full w-full" />
  </div>
  <div>
  <p className="text-[11px] font-semibold uppercase tracking-widest text-white/70">{b.origin}</p>
@@ -321,8 +321,8 @@ function BrandModal({
  </button>
  <div className={`bg-gradient-to-br ${brand.color} p-6 text-white`}>
  <div className="flex items-center gap-4">
- <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl bg-white/15 p-2 ring-1 ring-white/20 backdrop-blur">
- <BrandLogo brand={brand} className="h-full w-full" invert />
+ <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-xl bg-white p-0 shadow-sm ring-1 ring-slate-200">
+ <BrandLogo brand={brand} className="h-full w-full" />
  </div>
  <div>
  <p className="text-[11px] font-semibold uppercase tracking-widest text-white/70">

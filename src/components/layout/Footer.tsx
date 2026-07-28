@@ -43,13 +43,13 @@ export function Footer() {
 
  <FooterCol
  title="Industries"
- links={[
- { label:"Power Sector", to:"/industries/power-sector" },
- { label:"Railways & Metro", to:"/industries/railways-metro" },
- { label:"Laboratory", to:"/industries/laboratory" },
- { label:"Petroleum & Refinery", to:"/industries/petroleum-refinery" },
- { label:"Plant Maintenance", to:"/industries/plant-maintenance" },
- ]}
+      links={[
+        { label: "Power Sector", to: "/industries/power-sector" },
+        { label: "Railways & Metro", to: "/industries/railways-metro" },
+        { label: "Laboratory", to: "/industries/laboratory" },
+        { label: "Petroleum & Refinery", to: "/industries/petroleum-refinery" },
+        { label: "Plant Maintenance", to: "/industries/plant-maintenance" },
+      ]}
  />
 
  <FooterCol

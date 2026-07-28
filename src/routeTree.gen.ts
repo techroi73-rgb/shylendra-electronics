@@ -17,7 +17,6 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as ProjectsRouteImport } from './routes/projects'
-import { Route as ResourcesRouteImport } from './routes/resources'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as IndustriesIndexRouteImport } from './routes/industries.index'
 import { Route as IndustriesLaboratoryRouteImport } from './routes/industries.laboratory'
@@ -82,11 +81,6 @@ const ProductsRoute = ProductsRouteImport.update({
 const ProjectsRoute = ProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResourcesRoute = ResourcesRouteImport.update({
-  id: '/resources',
-  path: '/resources',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -232,7 +226,6 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/products': typeof ProductsRouteWithChildren
   '/projects': typeof ProjectsRouteWithChildren
-  '/resources': typeof ResourcesRoute
   '/terms': typeof TermsRoute
   '/industries/laboratory': typeof IndustriesLaboratoryRoute
   '/industries/manufacturing': typeof IndustriesManufacturingRoute
@@ -268,7 +261,6 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/products': typeof ProductsRouteWithChildren
   '/projects': typeof ProjectsRouteWithChildren
-  '/resources': typeof ResourcesRoute
   '/terms': typeof TermsRoute
   '/industries/laboratory': typeof IndustriesLaboratoryRoute
   '/industries/manufacturing': typeof IndustriesManufacturingRoute
@@ -305,7 +297,6 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/products': typeof ProductsRouteWithChildren
   '/projects': typeof ProjectsRouteWithChildren
-  '/resources': typeof ResourcesRoute
   '/terms': typeof TermsRoute
   '/industries/laboratory': typeof IndustriesLaboratoryRoute
   '/industries/manufacturing': typeof IndustriesManufacturingRoute
@@ -343,7 +334,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/products'
     | '/projects'
-    | '/resources'
     | '/terms'
     | '/industries/laboratory'
     | '/industries/manufacturing'
@@ -379,7 +369,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/products'
     | '/projects'
-    | '/resources'
     | '/terms'
     | '/industries/laboratory'
     | '/industries/manufacturing'
@@ -415,7 +404,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/products'
     | '/projects'
-    | '/resources'
     | '/terms'
     | '/industries/laboratory'
     | '/industries/manufacturing'
@@ -452,7 +440,6 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ProductsRoute: typeof ProductsRouteWithChildren
   ProjectsRoute: typeof ProjectsRouteWithChildren
-  ResourcesRoute: typeof ResourcesRoute
   TermsRoute: typeof TermsRoute
   IndustriesLaboratoryRoute: typeof IndustriesLaboratoryRoute
   IndustriesManufacturingRoute: typeof IndustriesManufacturingRoute
@@ -529,13 +516,6 @@ declare module '@tanstack/react-router' {
       path: '/projects'
       fullPath: '/projects'
       preLoaderRoute: typeof ProjectsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/resources': {
-      id: '/resources'
-      path: '/resources'
-      fullPath: '/resources'
-      preLoaderRoute: typeof ResourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -787,7 +767,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ProductsRoute: ProductsRouteWithChildren,
   ProjectsRoute: ProjectsRouteWithChildren,
-  ResourcesRoute: ResourcesRoute,
   TermsRoute: TermsRoute,
   IndustriesLaboratoryRoute: IndustriesLaboratoryRoute,
   IndustriesManufacturingRoute: IndustriesManufacturingRoute,

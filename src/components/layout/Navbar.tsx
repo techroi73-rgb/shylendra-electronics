@@ -4,26 +4,24 @@ import { Menu, X, ChevronDown, ArrowRight } from"lucide-react";
 import logoUrl from"../../assets/logo.png";
 
 const industries = [
- { label:"Power Sector", to:"/industries/power-sector" },
- { label:"Railways & Metro", to:"/industries/railways-metro" },
- { label:"Laboratory Equipment", to:"/industries/laboratory" },
- { label:"Petroleum & Refinery", to:"/industries/petroleum-refinery" },
- { label:"Plant Maintenance", to:"/industries/plant-maintenance" },
- { label:"Manufacturing Plants", to:"/industries/manufacturing" },
+  { label: "Power Sector", to: "/industries/power-sector" },
+  { label: "Railways & Metro", to: "/industries/railways-metro" },
+  { label: "Laboratory Equipment", to: "/industries/laboratory" },
+  { label: "Petroleum & Refinery", to: "/industries/petroleum-refinery" },
+  { label: "Plant Maintenance", to: "/industries/plant-maintenance" },
 ];
 
 type NavLink = { label: string; to: string };
 type NavItem = { label: string; to?: string; children?: NavLink[] };
 
 const nav: NavItem[] = [
- { label:"Home", to:"/" },
- { label:"About Us", to:"/about" },
- { label:"Industries", children: industries },
- { label:"Products", to:"/products" },
- { label:"Brands", to:"/brands" },
- { label:"Resources", to:"/resources" },
- { label:"Careers", to:"/careers" },
- { label:"Contact", to:"/contact" },
+  { label: "Home", to: "/" },
+  { label: "About Us", to: "/about" },
+  { label: "Industries", children: industries },
+  { label: "Products", to: "/products" },
+  { label: "Brands", to: "/brands" },
+  { label: "Careers", to: "/careers" },
+  { label: "Contact", to: "/contact" },
 ];
 
 export function Navbar() {

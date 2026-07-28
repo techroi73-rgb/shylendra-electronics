@@ -1,494 +1,1002 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from"react";
-import { Link } from"@tanstack/react-router";
-import { ArrowRight, ChevronLeft, ChevronRight, CheckCircle2 } from"lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
+import { AnimatedIndustryBanner } from "./AnimatedIndustryBanner";
+import { products } from "../data/products";
 
-import bannerAsset from"../assets/railway-sector-banner.jpg";
-// Metro Railways
-import thirdRailVde from"../assets/product-3rd-rail-vde.png";
-import multisafeVd from"../assets/product-multisafe-vd.png";
-// Railway Application
-import tietzsch from"../assets/product-tietzsch.png";
-import relayRdso from"../assets/product-relay-rdso.png";
-import irTester5kv from"../assets/product-ir-tester-5kv.png";
-import microOhmMeter from"../assets/product-micro-ohm-meter.png";
-import clampEarthTester from"../assets/product-clamp-earth-tester.png";
-import nonContactVd from"../assets/product-non-contact-vd.png";
+import bannerAsset from "../assets/railway-sector-banner.jpg";
+import metroRailwaysBanner from "../assets/hero-railways-metro.png";
 
-type Product = {
- id: string;
- title: string;
- image: string;
- brand?: string;
- shortDescription: string;
- features: string[];
-};
+/* ─────────────────────────────────────────────
+   Constants
+───────────────────────────────────────────── */
+const NAVBAR_OFFSET = 88; // px — matches fixed navbar height
 
-type Category = {
- id:"metro-railways" |"railway-application";
- name: string;
- description: string;
- products: Product[];
-};
+/* ─────────────────────────────────────────────
+   Filtered product sets
+───────────────────────────────────────────── */
+const normalise = (v?: string) =>
+  (v ?? "").toLowerCase().replace(/[\s_]+/g, "-");
 
-const railwaySectorCategories: Category[] = [
- {
- id:"metro-railways",
- name:"Metro Railways",
- description:
-"Explore specialized testing equipment and safety solutions for metro and third-rail applications.",
- products: [
- {
- id:"3rd-rail-vde",
- title:"3rd Rail Voltage Detector (VDE)",
- image: thirdRailVde,
- shortDescription:
-"Automatic third-rail voltage detection engineered for high-voltage electrified metro systems.",
- features: [
-"Nominal voltage 1100 V AC / 1500 V DC — automatic detection",
-"Surge voltage strength > 18 kV",
-"LED indication with colour coding",
-"Magnet support for secure contact",
- ],
- },
- {
- id:"multisafe-vd",
- title:"Multisafe Voltage Detector",
- image: multisafeVd,
- shortDescription:
-"Wide-range voltage detector for metro railway electrical systems and safe field testing.",
- features: [
-"Nominal range 50 V – 36 kV AC/DC with automatic detection",
-"Surge voltage strength > 500 kV",
-"LED indication and buzzer function",
-"Safe, reliable field testing design",
- ],
- },
- ],
- },
- {
- id:"railway-application",
- name:"Railway Application",
- description:
-"Testing and measurement solutions designed for railway electrical systems, infrastructure and maintenance.",
- products: [
- {
- id:"tietzsch",
- title:"Tietzsch Railway Voltage Detector",
- image: tietzsch,
- shortDescription:
-"Quick, reliable voltage detection between overhead line and rail for railway systems.",
- features: [
-"Voltage detection between overhead line and rail",
-"Suitable for railway systems and switchgears",
-"Surge-voltage-resistant design",
-"Large voltage and frequency display",
- ],
- },
- {
- id:"relay-rdso",
- title:"Relay Testing as per RDSO Specification",
- image: relayRdso,
- shortDescription:
-"Dedicated relay test set built to RDSO specifications for railway signalling relays.",
- features: [
-"Two high-power current outputs at 15 Hz",
-"Maximum current output ~250 A",
-"AC voltage output",
-"DC voltage output",
- ],
- },
- {
- id:"ir-tester-5kv",
- title:"Insulation Resistance Tester",
- image: irTester5kv,
- shortDescription:
-"High-range insulation tester with automatic DAR, PI and DD calculations for railway assets.",
- features: [
-"Measurement range 10 kΩ – 10 TΩ",
-"Test voltages 40 V – 5100 V",
-"Step-voltage testing supported",
-"Auto DAR, PI, DD and temperature-reference",
- ],
- },
- {
- id:"micro-ohm-meter",
- title:"Micro Ohm Meter",
- image: microOhmMeter,
- shortDescription:
-"Portable micro-ohm meter for low-resistance measurements in railway maintenance.",
- features: [
-"Range ~2 mΩ – 20 kΩ",
-"Backlit colour TFT display",
-"High measurement accuracy",
-"Battery operation with thermal printer",
- ],
- },
- {
- id:"clamp-earth-tester",
- title:"Clamp-on Earth Tester",
- image: clampEarthTester,
- shortDescription:
-"Non-invasive clamp-on earth-loop impedance testing for railway earthing networks.",
- features: [
-"Easy earth-loop impedance measurement",
-"Parallel earth-network support",
-"Low-loop impedance measurement",
-"Simultaneous current measurement",
- ],
- },
- {
- id:"non-contact-vd",
- title:"Non-contact Voltage Detectors",
- image: nonContactVd,
- shortDescription:
-"Complete non-contact HV detection kit with audio-visual indication for railway safety.",
- features: [
-"High-voltage detection across multiple ranges",
-"Non-contact probe design",
-"Audio and visual high-voltage indication",
-"Complete kit with insulated probe and carry bag",
- ],
- },
- ],
- },
-];
+const metroProducts = products.filter(
+  (p) => normalise(p.railwayCategory) === "metro-railways",
+);
+const railwayAppProducts = products.filter(
+  (p) => normalise(p.railwayCategory) === "railway-application",
+);
 
-export function RailwaySectorSection() {
- const [activeId, setActiveId] =
- useState<Category["id"]>("metro-railways");
- const active = railwaySectorCategories.find((c) => c.id === activeId)!;
-
- const scrollToEnquiry = (subject: string) => {
- try {
- sessionStorage.setItem("enquirySubject", subject);
- } catch {
- /* ignore */
- }
- const el = document.getElementById("enquiry-form");
- if (el) el.scrollIntoView({ behavior:"smooth", block:"start" });
- };
-
- return (
- <section className="bg-[#F7F9FC] px-6 py-8 md:py-10">
- <div className="container-page">
- {/* Full-width premium banner */}
- <div className="relative h-[250px] w-full overflow-hidden rounded-3xl shadow-xl md:h-[330px] lg:h-[370px]">
- <img
- src={bannerAsset}
- alt="Railway Sector — modern metro train on electrified railway tracks"
- className="h-full w-full object-cover object-right md:object-center"
- loading="lazy"
- />
- {/* Navy diagonal overlay */}
- <div
- className="absolute inset-y-0 left-0 w-[62%] sm:w-[55%] md:w-[48%] bg-[#071D49]/85"
- style={{ clipPath:"polygon(0 0, 100% 0, 82% 100%, 0 100%)" }}
- aria-hidden="true"
- />
- {/* Text content */}
- <div className="absolute inset-0 flex items-center">
- <div className="pl-6 sm:pl-10 md:pl-14 lg:pl-16 max-w-[55%]">
- <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.28em] text-white/85">
- Railway Sector
- </p>
- <h2 className="mt-2 font-display text-3xl font-bold leading-tight text-white sm:text-4xl md:text-5xl lg:text-6xl">
- Railways
- </h2>
- <div className="mt-3 h-1 w-16 rounded-full bg-[#E82027] md:w-20" />
- </div>
- </div>
- </div>
-
- {/* Category buttons */}
- <div
- role="tablist"
- aria-label="Railway sector categories"
- className="mx-auto mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-[18px]"
- >
- {railwaySectorCategories.map((cat) => {
- const isActive = cat.id === activeId;
- return (
- <button
- key={cat.id}
- type="button"
- role="tab"
- aria-selected={isActive}
- onClick={() => setActiveId(cat.id)}
- className={[
-"group flex h-[64px] min-w-0 cursor-pointer items-center justify-between gap-3 rounded-[14px] border px-[22px] text-left shadow-sm transition-all duration-[250ms] hover:-translate-y-0.5 hover:border-[#E82027] hover:shadow-md sm:h-[68px]",
- isActive
- ?"border-[#E82027] bg-[#FDEBEC] shadow-md"
- :"border-[#DCE4EE] bg-white",
- ].join("")}
- >
- <span className="flex min-w-0 items-center gap-3">
- <span
- className={[
-"h-2.5 w-2.5 rounded-full transition",
- isActive ?"bg-[#E82027]" :"bg-[#DCE4EE] group-hover:bg-[#E82027]",
- ].join("")}
- />
- <span
- className={[
-"font-display min-w-0 text-base font-semibold",
- isActive ?"text-[#E82027]" :"text-[#062653]",
- ].join("")}
- >
- {cat.name}
- </span>
- </span>
- <ArrowRight
- className={[
-"h-4 w-4 transition-transform duration-[250ms] group-hover:translate-x-[3px]",
- isActive ?"text-[#E82027]" :"text-slate-400 group-hover:text-[#E82027]",
- ].join("")}
- />
- </button>
- );
- })}
- </div>
-
- {/* Selected category heading */}
- <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
- <div className="max-w-2xl">
- <p className="text-[12px] font-bold uppercase tracking-[0.22em] text-[#E82027]">
- {active.name}
- </p>
- <h3 className="mt-1.5 font-display text-[26px] font-bold text-[#071D49] md:text-[30px]">
- {active.name} Products
- </h3>
- <p className="mt-2 text-[14px] leading-relaxed text-slate-600">
- {active.description}
- </p>
- </div>
- <p className="text-[13px] text-slate-500">
- Showing{""}
- <span className="font-semibold text-[#071D49]">
- {active.products.length}
- </span>{""}
- products
- </p>
- </div>
-
- {/* Product carousel */}
- <ProductCarousel
- key={active.id}
- products={active.products}
- categoryName={active.name}
- onQuote={(title) => scrollToEnquiry(`${title} (${active.name})`)}
- />
- </div>
- <style>{`
- @keyframes rsFadeUp {
- from { opacity: 0; transform: translateY(8px); }
- to { opacity: 1; transform: translateY(0); }
- }
- `}</style>
- </section>
- );
+/* ─────────────────────────────────────────────
+   Helper — smooth-scroll with navbar offset
+───────────────────────────────────────────── */
+function scrollToSection(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const y = el.getBoundingClientRect().top + window.scrollY - NAVBAR_OFFSET;
+  window.scrollTo({ top: y, behavior: "smooth" });
 }
 
-/* ------------------------- Product Carousel ------------------------- */
+/* ─────────────────────────────────────────────
+   Main export
+───────────────────────────────────────────── */
+export function RailwaySectorSection({ isHomePage = false }: { isHomePage?: boolean }) {
+  const [activeNav, setActiveNav] = useState<"metro-railways" | "railway-application">(
+    "metro-railways",
+  );
 
+  /* IntersectionObserver — update active nav while scrolling */
+  useEffect(() => {
+    const sections = [
+      document.getElementById("metro-railways"),
+      document.getElementById("railway-application"),
+    ].filter(Boolean) as HTMLElement[];
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveNav(entry.target.id as "metro-railways" | "railway-application");
+          }
+        });
+      },
+      { rootMargin: `-${NAVBAR_OFFSET}px 0px -55% 0px`, threshold: 0 },
+    );
+    sections.forEach((s) => io.observe(s));
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <div className="rss-root" style={{ background: "#fff" }}>
+
+      {/* ══ MAIN RAILWAYS BANNER (preserved exactly) ══ */}
+      <section style={{ background: "#F7F9FC", padding: "2rem 0 0" }}>
+        <div className="container-page">
+          <div
+            style={{
+              position: "relative",
+              height: "clamp(220px, 30vw, 370px)",
+              width: "100%",
+              overflow: "hidden",
+              borderRadius: "1.5rem",
+              boxShadow: "0 20px 50px -20px rgba(6,26,48,0.35)",
+            }}
+          >
+            <img
+              src={bannerAsset}
+              alt="Railway Sector — modern metro train on electrified railway tracks"
+              style={{
+                height: "100%",
+                width: "100%",
+                objectFit: "cover",
+                objectPosition: "right center",
+              }}
+              loading="eager"
+            />
+            {/* Navy diagonal overlay */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                inset: "0 auto 0 0",
+                width: "62%",
+                background: "rgba(7,29,73,0.85)",
+                clipPath: "polygon(0 0, 100% 0, 82% 100%, 0 100%)",
+              }}
+            />
+            {/* Text */}
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                display: "flex",
+                alignItems: "center",
+              }}
+            >
+              <div
+                style={{
+                  paddingLeft: "clamp(24px, 4vw, 64px)",
+                  maxWidth: "55%",
+                }}
+              >
+                <p
+                  style={{
+                    fontSize: "clamp(9px, 1vw, 12px)",
+                    fontWeight: 700,
+                    letterSpacing: "0.28em",
+                    textTransform: "uppercase",
+                    color: "rgba(255,255,255,0.85)",
+                    margin: 0,
+                  }}
+                >
+                  RAILWAY SECTOR
+                </p>
+                <h2
+                  style={{
+                    marginTop: "0.5rem",
+                    fontFamily: "var(--font-display, Manrope, sans-serif)",
+                    fontSize: "clamp(2rem, 6vw, 5rem)",
+                    fontWeight: 800,
+                    lineHeight: 1.1,
+                    color: "#fff",
+                    margin: "0.5rem 0 0",
+                  }}
+                >
+                  Railways
+                </h2>
+                <div
+                  style={{
+                    marginTop: "0.75rem",
+                    height: 4,
+                    width: "clamp(48px, 5vw, 80px)",
+                    borderRadius: 9999,
+                    background: "#E82027",
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ══ CATEGORY NAVIGATION ══ */}
+      <section style={{ background: "#F7F9FC", padding: "1.5rem 0 0" }}>
+        <div className="container-page">
+          <div
+            role="tablist"
+            aria-label="Railway sector categories"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(2, 1fr)",
+              gap: "0.75rem",
+            }}
+            className="rss-nav-grid"
+          >
+            {(
+              [
+                { id: "metro-railways", label: "Metro Railways" },
+                { id: "railway-application", label: "Railway Application" },
+              ] as const
+            ).map((cat) => {
+              const isActive = activeNav === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    setActiveNav(cat.id);
+                    scrollToSection(cat.id);
+                  }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "0.75rem",
+                    height: 64,
+                    padding: "0 22px",
+                    borderRadius: 14,
+                    border: `1.5px solid ${isActive ? "#E82027" : "#DCE4EE"}`,
+                    background: isActive ? "#FDEBEC" : "#fff",
+                    boxShadow: isActive
+                      ? "0 4px 16px -4px rgba(232,32,39,0.18)"
+                      : "0 1px 4px rgba(6,26,48,0.06)",
+                    cursor: "pointer",
+                    textAlign: "left",
+                    transition: "all 0.25s ease",
+                    outline: "none",
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.style.outline = "2px solid #E82027";
+                    e.currentTarget.style.outlineOffset = "2px";
+                  }}
+                  onBlur={(e) => {
+                    e.currentTarget.style.outline = "none";
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isActive) {
+                      e.currentTarget.style.borderColor = "#E82027";
+                      e.currentTarget.style.transform = "translateY(-2px)";
+                    }
+                    const arrow = e.currentTarget.querySelector<HTMLElement>(".rss-nav-arrow");
+                    if (arrow) arrow.style.transform = "translateX(4px)";
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isActive) {
+                      e.currentTarget.style.borderColor = "#DCE4EE";
+                      e.currentTarget.style.transform = "none";
+                    }
+                    const arrow = e.currentTarget.querySelector<HTMLElement>(".rss-nav-arrow");
+                    if (arrow) arrow.style.transform = "none";
+                  }}
+                >
+                  <span style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
+                    <span
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: "50%",
+                        flexShrink: 0,
+                        background: isActive ? "#E82027" : "#DCE4EE",
+                        transition: "background 0.25s",
+                      }}
+                    />
+                    <span
+                      style={{
+                        fontFamily: "var(--font-display, Manrope, sans-serif)",
+                        fontSize: "1rem",
+                        fontWeight: 600,
+                        color: isActive ? "#E82027" : "#062653",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {cat.label}
+                    </span>
+                  </span>
+                  <ArrowRight
+                    className="rss-nav-arrow"
+                    style={{
+                      width: 16,
+                      height: 16,
+                      flexShrink: 0,
+                      color: isActive ? "#E82027" : "#94a3b8",
+                      transition: "transform 0.25s, color 0.25s",
+                    }}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ══ SECTION 1 — METRO RAILWAYS ══ */}
+      <section
+        id="metro-railways"
+        style={{
+          background: "#ffffff",
+          padding: "2.5rem 0 3rem",
+          scrollMarginTop: `${NAVBAR_OFFSET}px`,
+        }}
+      >
+        <div className="container-page">
+          {/* Banner */}
+          <AnimatedIndustryBanner
+            label="RAILWAY SECTOR"
+            heading="Metro Railways"
+            description="Specialized testing, measurement and safety solutions for metro, urban rail and third-rail applications."
+            ctaText="Explore Metro Railway Products"
+            ctaTargetId="metro-railways-products"
+            bannerImage={metroRailwaysBanner}
+            industryType="metro-railways"
+          />
+
+          {/* Intro text below Metro Railways banner */}
+          <p style={{ marginTop: "1.5rem", fontSize: 15, lineHeight: 1.75, color: "#374151", maxWidth: "80rem" }}>
+            Metro Railways, the electrical system design should be made in such a way that it should provide a safe, reliable &amp; stable power and efficient performance of the electrical system. For metro railways, we provide enhanced voltage detection tools to detect electrical potential (voltage) between the third rail and ground on high voltage electrified transit systems.
+          </p>
+
+          {/* Product heading */}
+          <div
+            id="metro-railways-products"
+            style={{
+              marginTop: "2.5rem",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "flex-end",
+              justifyContent: "space-between",
+              gap: "0.75rem",
+              scrollMarginTop: `${NAVBAR_OFFSET}px`,
+            }}
+          >
+            <div style={{ maxWidth: "42rem" }}>
+              <p
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  letterSpacing: "0.22em",
+                  textTransform: "uppercase",
+                  color: "#E82027",
+                  margin: 0,
+                }}
+              >
+                METRO RAILWAYS
+              </p>
+              <h3
+                style={{
+                  marginTop: "0.375rem",
+                  fontFamily: "var(--font-display, Manrope, sans-serif)",
+                  fontSize: "clamp(1.4rem, 2.5vw, 1.75rem)",
+                  fontWeight: 700,
+                  color: "#071D49",
+                  margin: "0.375rem 0 0",
+                }}
+              >
+                Metro Railways Products
+              </h3>
+              <p style={{ marginTop: "0.5rem", fontSize: 14, lineHeight: 1.6, color: "#4b5563" }}>
+                Explore specialized testing equipment and safety solutions for metro and third-rail
+                applications.
+              </p>
+            </div>
+            <ProductCount count={metroProducts.length} loading={false} />
+          </div>
+
+          {/* Product display: Carousel for homepage, Grid for other pages */}
+          {isHomePage ? (
+            <RailwayProductCarousel products={metroProducts} categoryLabel="Metro Railways" />
+          ) : (
+            <RailwayProductGrid products={metroProducts} categoryLabel="Metro Railways" />
+          )}
+        </div>
+      </section>
+
+      {/* ══ SECTION DIVIDER ══ */}
+      <div
+        aria-hidden="true"
+        style={{
+          height: 1,
+          background: "linear-gradient(90deg, transparent, #DCE4EE 20%, #DCE4EE 80%, transparent)",
+          margin: "0 auto",
+          maxWidth: "90%",
+        }}
+      />
+
+      {/* ══ SECTION 2 — RAILWAY APPLICATION ══ */}
+      <section
+        id="railway-application"
+        style={{
+          background: "#EFF3F8",
+          padding: "2.5rem 0 3rem",
+          scrollMarginTop: `${NAVBAR_OFFSET}px`,
+        }}
+      >
+        <div className="container-page">
+          {/* Banner */}
+          <AnimatedIndustryBanner
+            label="RAILWAY SECTOR"
+            heading="Railway Application"
+            description="Advanced electrical testing, diagnostic and maintenance solutions for railway networks, electrification and rolling stock."
+            ctaText="Explore Railway Application Products"
+            ctaTargetId="railway-application-products"
+            bannerImage={bannerAsset}
+            industryType="railway-application"
+          />
+
+          {/* Intro text below Railway Application banner */}
+          <p style={{ marginTop: "1.5rem", fontSize: 15, lineHeight: 1.75, color: "#374151", maxWidth: "80rem" }}>
+            Railway applications such as illumination of passenger carriages, ventilation, fans, air conditioning, heating, electric pump, machines in the workshop, air compression, etc. For voltage detection, resistance testing, and measuring current flow, we offer our best equipment and services as listed below.
+          </p>
+
+          {/* Product heading */}
+          <div
+            id="railway-application-products"
+            style={{
+              marginTop: "2.5rem",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "flex-end",
+              justifyContent: "space-between",
+              gap: "0.75rem",
+              scrollMarginTop: `${NAVBAR_OFFSET}px`,
+            }}
+          >
+            <div style={{ maxWidth: "42rem" }}>
+              <p
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  letterSpacing: "0.22em",
+                  textTransform: "uppercase",
+                  color: "#E82027",
+                  margin: 0,
+                }}
+              >
+                RAILWAY APPLICATION
+              </p>
+              <h3
+                style={{
+                  marginTop: "0.375rem",
+                  fontFamily: "var(--font-display, Manrope, sans-serif)",
+                  fontSize: "clamp(1.4rem, 2.5vw, 1.75rem)",
+                  fontWeight: 700,
+                  color: "#071D49",
+                  margin: "0.375rem 0 0",
+                }}
+              >
+                Railway Application Products
+              </h3>
+              <p style={{ marginTop: "0.5rem", fontSize: 14, lineHeight: 1.6, color: "#4b5563" }}>
+                Discover dependable testing and measurement solutions for railway electrification,
+                maintenance and operational safety.
+              </p>
+            </div>
+            <ProductCount count={railwayAppProducts.length} loading={false} />
+          </div>
+
+          {/* Product display: Carousel for homepage, Grid for other pages */}
+          {isHomePage ? (
+            <RailwayProductCarousel products={railwayAppProducts} categoryLabel="Railway Application" />
+          ) : (
+            <RailwayProductGrid products={railwayAppProducts} categoryLabel="Railway Application" />
+          )}
+        </div>
+      </section>
+
+      {/* Component-scoped styles — no global selectors */}
+      <style>{`
+        .rss-root {
+          overflow-x: hidden;
+        }
+        @media (max-width: 540px) {
+          .rss-nav-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
+        @keyframes rssCardFadeUp {
+          from { opacity: 0; transform: translateY(22px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .rss-card-enter {
+          animation: rssCardFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .rss-card-enter { animation: none !important; opacity: 1 !important; transform: none !important; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   ProductCount
+───────────────────────────────────────────── */
+function ProductCount({ count, loading }: { count: number; loading: boolean }) {
+  if (loading) return null;
+  const label = count === 0
+    ? "No products available"
+    : count === 1
+    ? "Showing 1 product"
+    : `Showing ${count} products`;
+
+  return (
+    <p
+      style={{
+        fontSize: 13,
+        color: "#64748b",
+        whiteSpace: "nowrap",
+        margin: 0,
+        flexShrink: 0,
+      }}
+    >
+      <span style={{ fontWeight: 600, color: "#071D49" }}>
+        {count > 0 ? count : ""}
+      </span>
+      {count > 0 && " "}
+      {count === 0
+        ? label
+        : count === 1
+        ? "product"
+        : "products"}
+    </p>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   RailwayProductCarousel (1-row auto scrolling)
+───────────────────────────────────────────── */
 const GAP = 20;
 const AUTOPLAY_MS = 4000;
 const TRANSITION_MS = 700;
 
-function ProductCarousel({
- products,
- categoryName,
- onQuote,
+function RailwayProductCarousel({
+  products: list,
+  categoryLabel,
 }: {
- products: Product[];
- categoryName: string;
- onQuote: (title: string) => void;
+  products: RailwayProduct[];
+  categoryLabel: string;
 }) {
- const viewportRef = useRef<HTMLDivElement | null>(null);
- const trackRef = useRef<HTMLDivElement | null>(null);
- const [visible, setVisible] = useState(3);
- const [viewportW, setViewportW] = useState(0);
- const [index, setIndex] = useState(0);
- const [animate, setAnimate] = useState(true);
- const [paused, setPaused] = useState(false);
- const touchStartX = useRef<number | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(3);
+  const [viewportW, setViewportW] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [animate, setAnimate] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
- const N = products.length;
+  const N = list.length;
 
- const slides = useMemo(() => {
- if (!N) return [] as (Product & { _k: string })[];
- const clones = products.slice(0, Math.min(visible, N)).map((p, i) => ({
- ...p,
- _k: `clone-${i}-${p.id}`,
- }));
- return [
- ...products.map((p) => ({ ...p, _k: p.id })),
- ...clones,
- ];
- }, [products, visible, N]);
+  const slides = useMemo(() => {
+    if (!N) return [] as (RailwayProduct & { _k: string })[];
+    const clones = list.slice(0, Math.min(visible, N)).map((p, i) => ({
+      ...p,
+      _k: `clone-${i}-${p.id}`,
+    }));
+    return [...list.map((p) => ({ ...p, _k: p.id })), ...clones];
+  }, [list, visible, N]);
 
- useLayoutEffect(() => {
- const el = viewportRef.current;
- if (!el) return;
- const compute = () => {
- const w = el.clientWidth;
- setViewportW(w);
- if (w >= 1600) setVisible(4);
- else if (w >= 1024) setVisible(3);
- else if (w >= 640) setVisible(2);
- else setVisible(1);
- };
- compute();
- const ro = new ResizeObserver(compute);
- ro.observe(el);
- return () => ro.disconnect();
- }, []);
+  useLayoutEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const compute = () => {
+      const w = el.clientWidth;
+      setViewportW(w);
+      if (w >= 1024) setVisible(3);
+      else if (w >= 640) setVisible(2);
+      else setVisible(1);
+    };
+    compute();
+    const ro = new ResizeObserver(compute);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
- const cardW = useMemo(() => {
- if (!viewportW || !visible) return 0;
- return (viewportW - GAP * (visible - 1)) / visible;
- }, [viewportW, visible]);
+  const cardW = useMemo(() => {
+    if (!viewportW || !visible) return 0;
+    return (viewportW - GAP * (visible - 1)) / visible;
+  }, [viewportW, visible]);
 
- const advance = useCallback(() => {
- setAnimate(true);
- setIndex((i) => i + 1);
- }, []);
+  const advance = useCallback(() => {
+    setAnimate(true);
+    setIndex((i) => i + 1);
+  }, []);
 
- const goBack = useCallback(() => {
- setAnimate(true);
- setIndex((i) => i - 1);
- }, []);
+  const goBack = useCallback(() => {
+    setAnimate(true);
+    setIndex((i) => i - 1);
+  }, []);
 
- useEffect(() => {
- setAnimate(false);
- setIndex(0);
- const id = requestAnimationFrame(() => setAnimate(true));
- return () => cancelAnimationFrame(id);
- }, [products]);
+  useEffect(() => {
+    setAnimate(false);
+    setIndex(0);
+    const id = requestAnimationFrame(() => setAnimate(true));
+    return () => cancelAnimationFrame(id);
+  }, [list]);
 
- useEffect(() => {
- if (paused || N <= visible) return;
- const t = setInterval(advance, AUTOPLAY_MS);
- return () => clearInterval(t);
- }, [advance, paused, N, visible]);
+  useEffect(() => {
+    if (paused || N <= visible) return;
+    const t = setInterval(advance, AUTOPLAY_MS);
+    return () => clearInterval(t);
+  }, [advance, paused, N, visible]);
 
- const onTransitionEnd = () => {
- if (index >= N) {
- setAnimate(false);
- setIndex(0);
- requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
- } else if (index < 0) {
- setAnimate(false);
- setIndex(N - 1);
- requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
- }
- };
+  const onTransitionEnd = () => {
+    if (index >= N) {
+      setAnimate(false);
+      setIndex(0);
+      requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
+    } else if (index < 0) {
+      setAnimate(false);
+      setIndex(N - 1);
+      requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
+    }
+  };
 
- const translateX = -(index * (cardW + GAP));
+  const translateX = -(index * (cardW + GAP));
+  const canScroll = N > visible;
 
- const canScroll = N > visible;
+  return (
+    <div style={{ marginTop: "1.5rem" }}>
+      <div
+        ref={viewportRef}
+        style={{ overflow: "hidden" }}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches[0].clientX;
+          setPaused(true);
+        }}
+        onTouchEnd={(e) => {
+          const start = touchStartX.current;
+          touchStartX.current = null;
+          if (start != null) {
+            const dx = e.changedTouches[0].clientX - start;
+            if (dx < -40) advance();
+            else if (dx > 40) goBack();
+          }
+          setPaused(false);
+        }}
+      >
+        <div
+          onTransitionEnd={onTransitionEnd}
+          style={{
+            transform: `translate3d(${translateX}px,0,0)`,
+            transition: animate
+              ? `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1)`
+              : "none",
+            gap: `${GAP}px`,
+            display: "flex",
+            flexWrap: "nowrap",
+            willChange: "transform",
+          }}
+        >
+          {slides.map((product, i) => (
+            <div
+              key={product._k}
+              style={{
+                width: cardW || undefined,
+                flex: `0 0 ${cardW || 0}px`,
+                display: "flex",
+              }}
+            >
+              <RailwayProductCard product={product} categoryLabel={categoryLabel} index={i} />
+            </div>
+          ))}
+        </div>
+      </div>
 
- return (
- <div className="mt-6 animate-[rsFadeUp_0.35s_ease-out]">
- <div
- ref={viewportRef}
- className="overflow-hidden"
- onMouseEnter={() => setPaused(true)}
- onMouseLeave={() => setPaused(false)}
- onTouchStart={(e) => {
- touchStartX.current = e.touches[0].clientX;
- setPaused(true);
- }}
- onTouchEnd={(e) => {
- const start = touchStartX.current;
- touchStartX.current = null;
- if (start != null) {
- const dx = e.changedTouches[0].clientX - start;
- if (dx < -40) advance();
- else if (dx > 40) goBack();
- }
- setPaused(false);
- }}
- >
- <div
- ref={trackRef}
- onTransitionEnd={onTransitionEnd}
- style={{
- transform: `translate3d(${translateX}px,0,0)`,
- transition: animate ? `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1)` :"none",
- gap: `${GAP}px`,
- }}
- className="flex flex-nowrap will-change-transform"
- >
- {slides.map((p) => (
- <article
- key={p._k}
- style={{ width: cardW || undefined, flex: `0 0 ${cardW || 0}px` }}
- className="group flex shrink-0 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
- >
- <div className="flex h-[200px] items-center justify-center overflow-hidden bg-white p-4">
- <img
- src={p.image}
- alt={p.title}
- loading="lazy"
- className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-[1.02]"
- />
- </div>
- <div className="flex flex-1 flex-col border-t border-slate-100 p-4">
- <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#E82027]">
- {categoryName}
- </p>
- <h4 className="mt-1.5 font-display text-[17px] font-semibold leading-snug text-[#071D49]">
- {p.title}
- </h4>
- <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
- {p.shortDescription}
- </p>
- <ul className="mt-2 space-y-1">
- {p.features.slice(0, 3).map((f) => (
- <li
- key={f}
- className="flex items-start gap-1.5 text-[12px] leading-relaxed text-slate-600"
- >
- <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-[#E82027]" />
- <span>{f}</span>
- </li>
- ))}
- </ul>
- <div className="mt-4 flex flex-1 items-end gap-2">
- <button
- type="button"
- onClick={() => onQuote(p.title)}
- className="flex-1 rounded-lg bg-[#062653] px-3 py-1.5 text-center text-[12px] font-semibold text-white transition hover:bg-[#071D49]"
- >
- Request Quote
- </button>
- </div>
- </div>
- </article>
- ))}
- </div>
- </div>
+      {canScroll && (
+        <div style={{ marginTop: "1rem", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.5rem" }}>
+          <button
+            type="button"
+            aria-label="Previous product"
+            onClick={goBack}
+            style={{
+              display: "flex",
+              height: 40,
+              width: 40,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "50%",
+              border: "1px solid #D7DEEA",
+              background: "#fff",
+              color: "#062653",
+              cursor: "pointer",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              transition: "border-color 0.2s, color 0.2s",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = "#E82027";
+              e.currentTarget.style.color = "#E82027";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = "#D7DEEA";
+              e.currentTarget.style.color = "#062653";
+            }}
+          >
+            <ChevronLeft style={{ height: 16, width: 16 }} />
+          </button>
+          <button
+            type="button"
+            aria-label="Next product"
+            onClick={advance}
+            style={{
+              display: "flex",
+              height: 40,
+              width: 40,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "50%",
+              border: "1px solid #D7DEEA",
+              background: "#fff",
+              color: "#062653",
+              cursor: "pointer",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              transition: "border-color 0.2s, color 0.2s",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = "#E82027";
+              e.currentTarget.style.color = "#E82027";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = "#D7DEEA";
+              e.currentTarget.style.color = "#062653";
+            }}
+          >
+            <ChevronRight style={{ height: 16, width: 16 }} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
- {canScroll && (
- <div className="mt-4 flex items-center justify-end gap-2">
- <button
- type="button"
- aria-label="Previous product"
- onClick={goBack}
- className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D7DEEA] bg-white text-[#062653] shadow-sm transition hover:border-[#E82027] hover:text-[#E82027]"
- >
- <ChevronLeft className="h-4 w-4" />
- </button>
- <button
- type="button"
- aria-label="Next product"
- onClick={advance}
- className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D7DEEA] bg-white text-[#062653] shadow-sm transition hover:border-[#E82027] hover:text-[#E82027]"
- >
- <ChevronRight className="h-4 w-4" />
- </button>
- </div>
- )}
- </div>
- );
+/* ─────────────────────────────────────────────
+   RailwayProductGrid
+───────────────────────────────────────────── */
+type RailwayProduct = (typeof products)[number];
+
+function RailwayProductGrid({
+  products: list,
+  categoryLabel,
+}: {
+  products: RailwayProduct[];
+  categoryLabel: string;
+}) {
+  if (list.length === 0) {
+    return (
+      <div
+        style={{
+          marginTop: "2rem",
+          padding: "3rem 1rem",
+          textAlign: "center",
+          borderRadius: 14,
+          border: "1.5px dashed #DCE4EE",
+          background: "#f8fafc",
+          color: "#94a3b8",
+          fontSize: 14,
+        }}
+      >
+        No products are currently available in this category.
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        marginTop: "1.5rem",
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))",
+        gap: "1.25rem",
+      }}
+      className="rss-product-grid"
+    >
+      {list.map((product, i) => (
+        <RailwayProductCard
+          key={product.id}
+          product={product}
+          categoryLabel={categoryLabel}
+          index={i}
+        />
+      ))}
+      <style>{`
+        @media (min-width: 1280px) { .rss-product-grid { grid-template-columns: repeat(4, 1fr); } }
+        @media (min-width: 1024px) and (max-width: 1279px) { .rss-product-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (min-width: 640px) and (max-width: 1023px) { .rss-product-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 360px) { .rss-product-grid { grid-template-columns: 1fr; } }
+      `}</style>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   RailwayProductCard
+───────────────────────────────────────────── */
+function RailwayProductCard({
+  product,
+  categoryLabel,
+  index,
+}: {
+  product: RailwayProduct;
+  categoryLabel: string;
+  index: number;
+}) {
+  const cardRef = useRef<HTMLElement | null>(null);
+  const [visible, setVisible] = useState(false);
+  const [hovered, setHovered] = useState(false);
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.12 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const handleEnquire = useCallback(() => {
+    try {
+      sessionStorage.setItem("enquiryProduct", product.name);
+      sessionStorage.setItem(
+        "enquirySubject",
+        `${product.name}${product.brand ? ` — ${product.brand}` : ""} (${categoryLabel})`,
+      );
+    } catch {
+      /* noop */
+    }
+  }, [product, categoryLabel]);
+
+  return (
+    <article
+      ref={cardRef}
+      className={visible ? "rss-card-enter" : ""}
+      style={{
+        animationDelay: `${index * 90}ms`,
+        display: "flex",
+        flexDirection: "column",
+        width: "100%",
+        overflow: "hidden",
+        borderRadius: 16,
+        border: `1.5px solid ${hovered ? "rgba(232,32,39,0.45)" : "#E5E7EB"}`,
+        background: "#fff",
+        boxShadow: hovered
+          ? "0 20px 45px -15px rgba(232,32,39,0.22)"
+          : "0 4px 16px -8px rgba(7,29,73,0.12)",
+        transform: hovered ? "translateY(-5px)" : "translateY(0)",
+        transition: "border-color 0.25s, box-shadow 0.25s, transform 0.25s",
+        opacity: visible ? undefined : 0,
+      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      {/* Image */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          height: 200,
+          padding: "1rem",
+          background: "#fff",
+          overflow: "hidden",
+        }}
+      >
+        <img
+          src={product.image}
+          alt={product.name}
+          loading="lazy"
+          width={240}
+          height={180}
+          style={{
+            maxHeight: "100%",
+            maxWidth: "100%",
+            objectFit: "contain",
+            transition: "transform 0.4s ease",
+            transform: hovered ? "scale(1.05)" : "scale(1)",
+          }}
+        />
+      </div>
+
+      {/* Body */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          flex: 1,
+          borderTop: "1px solid #F1F5F9",
+          background: "#F8FAFC",
+          padding: "1rem 1.125rem 1.125rem",
+        }}
+      >
+        {/* Category label */}
+        <p
+          style={{
+            fontSize: 10,
+            fontWeight: 700,
+            letterSpacing: "0.18em",
+            textTransform: "uppercase",
+            color: "#E82027",
+            margin: 0,
+          }}
+        >
+          {categoryLabel}
+        </p>
+
+        {/* Product name */}
+        <h4
+          style={{
+            marginTop: "0.375rem",
+            fontFamily: "var(--font-display, Manrope, sans-serif)",
+            fontSize: 17,
+            fontWeight: 700,
+            lineHeight: 1.3,
+            color: "#071D49",
+          }}
+        >
+          {product.name}
+        </h4>
+
+        {/* Brand */}
+        {product.brand && (
+          <p
+            style={{
+              marginTop: "0.25rem",
+              fontSize: 12,
+              color: "#64748b",
+              fontWeight: 500,
+            }}
+          >
+            {product.brand}
+          </p>
+        )}
+
+        {/* Description */}
+        <p
+          style={{
+            marginTop: "0.5rem",
+            fontSize: 13,
+            lineHeight: 1.55,
+            color: "#4b5563",
+            flex: 1,
+          }}
+        >
+          {product.description}
+        </p>
+
+        {/* Key features (top 3) */}
+        {product.features && product.features.length > 0 && (
+          <ul style={{ marginTop: "0.625rem", listStyle: "none", padding: 0, margin: "0.625rem 0 0" }}>
+            {product.features.slice(0, 3).map((f) => (
+              <li
+                key={f}
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: "0.375rem",
+                  fontSize: 12,
+                  lineHeight: 1.5,
+                  color: "#4b5563",
+                  marginBottom: "0.25rem",
+                }}
+              >
+                <CheckCircle2
+                  style={{
+                    width: 13,
+                    height: 13,
+                    color: "#E82027",
+                    flexShrink: 0,
+                    marginTop: 2,
+                  }}
+                />
+                <span>{f}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {/* Actions */}
+        <div style={{ marginTop: "1rem" }}>
+          <Link
+            to="/contact"
+            onClick={handleEnquire}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: "100%",
+              padding: "0.5rem 0.75rem",
+              borderRadius: 8,
+              border: "1.5px solid #E82027",
+              background: "#E82027",
+              color: "#fff",
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: "0.06em",
+              textTransform: "uppercase",
+              textDecoration: "none",
+              transition: "background 0.2s, box-shadow 0.2s",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "#b50016";
+              e.currentTarget.style.boxShadow = "0 8px 20px -6px rgba(232,32,39,0.5)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "#E82027";
+              e.currentTarget.style.boxShadow = "none";
+            }}
+          >
+            Enquire Now
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
 }

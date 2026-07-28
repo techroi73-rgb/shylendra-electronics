@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from"react";
-import { Link } from"@tanstack/react-router";
-import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Factory } from"lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Factory } from "lucide-react";
+import { AnimatedIndustryBanner } from "./AnimatedIndustryBanner";
 
-import bannerAsset from"../assets/petroleum-refinery-banner.jpg";
-import isMultimeterImg from"../assets/product-pr-is-multimeter.png";
-import pdTestImg from"../assets/product-pr-pd-test.png";
-import explosionDmmImg from"../assets/product-pr-explosion-dmm.png";
-import insulationImg from"../assets/product-pr-insulation.png";
-import clampImg from"../assets/product-pr-clamp.png";
-import thermalImg from"../assets/product-pr-thermal.png";
+import bannerAsset from "../assets/petroleum-refinery-banner.jpg";
+import isMultimeterImg from "../assets/product-pr-is-multimeter.png";
+import pdTestImg from "../assets/product-pr-pd-test.png";
+import explosionDmmImg from "../assets/product-pr-explosion-dmm.png";
+import insulationImg from "../assets/product-pr-insulation.png";
+import clampImg from "../assets/product-pr-clamp.png";
+import thermalImg from "../assets/product-pr-thermal.png";
 
 type Product = {
  id: string;
@@ -25,7 +26,7 @@ type Product = {
 };
 
 type Category = {
- id:"petroleum-refinery";
+ id: "petroleum-refinery";
  name: string;
  label: string;
  description: string;
@@ -34,17 +35,17 @@ type Category = {
 
 export const petroleumRefineryCategories: Category[] = [
  {
- id:"petroleum-refinery",
- name:"Petroleum Refinery",
- label:"PETROLEUM REFINERY",
+ id: "petroleum-refinery",
+ name: "Petroleum Refinery",
+ label: "PETROLEUM REFINERY",
  description:
 "Explore specialized testing, diagnostic and safety equipment for petroleum, refinery, chemical and hazardous industrial applications.",
  products: [
  {
- id:"intrinsically-safe-trms-digital-multimeter",
- title:"Intrinsically Safe TRMS Digital Multimeter",
+ id: "intrinsically-safe-trms-digital-multimeter",
+ title: "Intrinsically Safe TRMS Digital Multimeter",
  image: isMultimeterImg,
- category:"Petroleum Refinery",
+ category: "Petroleum Refinery",
  shortDescription:
 "ATEX/IEC Ex certified TRMS multimeter engineered for hazardous and explosive industrial areas.",
  features: [
@@ -53,16 +54,16 @@ export const petroleumRefineryCategories: Category[] = [
 "High current resolution",
 "Large backlit digital screen",
  ],
- tags: ["ATEX","Hazardous Area"],
- slug:"intrinsically-safe-trms-digital-multimeter",
- quoteSubject:"Intrinsically Safe TRMS Digital Multimeter",
- imageAlt:"Intrinsically safe TRMS digital multimeter",
+ tags: ["ATEX", "Hazardous Area"],
+ slug: "intrinsically-safe-trms-digital-multimeter",
+ quoteSubject: "Intrinsically Safe TRMS Digital Multimeter",
+ imageAlt: "Intrinsically safe TRMS digital multimeter",
  },
  {
- id:"partial-discharge-test",
- title:"Partial Discharge Test",
+ id: "partial-discharge-test",
+ title: "Partial Discharge Test",
  image: pdTestImg,
- category:"Petroleum Refinery",
+ category: "Petroleum Refinery",
  shortDescription:
 "Handheld PD analyser with wireless UHF and HFCT sensor support for on-site diagnostics.",
  features: [
@@ -71,16 +72,16 @@ export const petroleumRefineryCategories: Category[] = [
 "Waveform and amplitude spectrum analysis",
 "Wireless UHF and HFCT sensor connection",
  ],
- tags: ["Handheld","Wireless"],
- slug:"partial-discharge-test",
- quoteSubject:"Partial Discharge Test",
- imageAlt:"Handheld partial discharge test instrument",
+ tags: ["Handheld", "Wireless"],
+ slug: "partial-discharge-test",
+ quoteSubject: "Partial Discharge Test",
+ imageAlt: "Handheld partial discharge test instrument",
  },
  {
- id:"explosion-proof-digital-multimeter-ir-tester",
- title:"Explosion-Proof Digital Multimeter / IR Tester",
+ id: "explosion-proof-digital-multimeter-ir-tester",
+ title: "Explosion-Proof Digital Multimeter / IR Tester",
  image: explosionDmmImg,
- category:"Petroleum Refinery",
+ category: "Petroleum Refinery",
  shortDescription:
 "ATEX-certified multimeter and IR tester approved for intrinsically safe circuits up to ~1000 V.",
  features: [
@@ -89,16 +90,16 @@ export const petroleumRefineryCategories: Category[] = [
 "Approved on IS & non-IS circuits up to ~1000 V",
 "Energy-pack battery options — CAT IV rated",
  ],
- tags: ["ATEX","CAT IV"],
- slug:"explosion-proof-digital-multimeter-ir-tester",
- quoteSubject:"Explosion-Proof Digital Multimeter / IR Tester",
- imageAlt:"Explosion-proof digital multimeter and IR tester",
+ tags: ["ATEX", "CAT IV"],
+ slug: "explosion-proof-digital-multimeter-ir-tester",
+ quoteSubject: "Explosion-Proof Digital Multimeter / IR Tester",
+ imageAlt: "Explosion-proof digital multimeter and IR tester",
  },
  {
- id:"insulation-tester",
- title:"Insulation Tester",
+ id: "insulation-tester",
+ title: "Insulation Tester",
  image: insulationImg,
- category:"Petroleum Refinery",
+ category: "Petroleum Refinery",
  shortDescription:
 "Intrinsically safe insulation tester covering 1 kΩ to 2 TΩ with external voltage indication.",
  features: [
@@ -108,15 +109,15 @@ export const petroleumRefineryCategories: Category[] = [
 "Warning LED for dangerous voltage",
  ],
  tags: ["Intrinsically Safe"],
- slug:"insulation-tester",
- quoteSubject:"Insulation Tester",
- imageAlt:"Portable insulation resistance tester",
+ slug: "insulation-tester",
+ quoteSubject: "Insulation Tester",
+ imageAlt: "Portable insulation resistance tester",
  },
  {
- id:"clamp-on-power-meter",
- title:"Clamp-On Power Meter",
+ id: "clamp-on-power-meter",
+ title: "Clamp-On Power Meter",
  image: clampImg,
- category:"Petroleum Refinery",
+ category: "Petroleum Refinery",
  shortDescription:
 "AC/DC clamp meter with power, energy and harmonic analysis, Bluetooth and PC software.",
  features: [
@@ -125,16 +126,16 @@ export const petroleumRefineryCategories: Category[] = [
 "Harmonics up to ~25th order, THD-F / THD-R",
 "True inrush, Bluetooth and data recording",
  ],
- tags: ["AC/DC","Bluetooth"],
- slug:"clamp-on-power-meter",
- quoteSubject:"Clamp-On Power Meter",
- imageAlt:"Clamp-on power quality meter",
+ tags: ["AC/DC", "Bluetooth"],
+ slug: "clamp-on-power-meter",
+ quoteSubject: "Clamp-On Power Meter",
+ imageAlt: "Clamp-on power quality meter",
  },
  {
- id:"thermal-imaging-camera",
- title:"Thermal Imaging Camera",
+ id: "thermal-imaging-camera",
+ title: "Thermal Imaging Camera",
  image: thermalImg,
- category:"Petroleum Refinery",
+ category: "Petroleum Refinery",
  shortDescription:
 "Professional thermal camera for electrical, mechanical and building thermographic inspection.",
  features: [
@@ -144,9 +145,9 @@ export const petroleumRefineryCategories: Category[] = [
 "Wide screen, focus-free field of view",
  ],
  tags: ["Thermography"],
- slug:"thermal-imaging-camera",
- quoteSubject:"Thermal Imaging Camera",
- imageAlt:"Handheld thermal imaging camera",
+ slug: "thermal-imaging-camera",
+ quoteSubject: "Thermal Imaging Camera",
+ imageAlt: "Handheld thermal imaging camera",
  },
  ],
  },
@@ -164,51 +165,26 @@ export function PetroleumRefinerySection() {
  /* ignore */
  }
  const el = document.getElementById("enquiry-form");
- if (el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+ if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
  };
 
  return (
  <section className="bg-[#F7F9FC] px-6 py-8 md:py-10">
  <div className="container-page">
- {/* Compact banner */}
- <div className="relative h-[240px] w-full overflow-hidden rounded-[16px] shadow-xl md:h-[310px] lg:h-[330px]">
- <img
- src={bannerAsset}
- alt="Petroleum Refinery — modern refinery with processing towers and storage tanks at dusk"
- className="h-full w-full object-cover object-right md:object-center"
- loading="lazy"
+ {/* Animated Industry Banner */}
+ <AnimatedIndustryBanner
+ label="Petroleum Sector"
+ heading="Petroleum Refinery"
+ description="Explore specialized testing, diagnostic and safety equipment for petroleum, refinery, chemical and hazardous industrial applications."
+ bannerImage={bannerAsset}
+ industryType="petroleum-refinery"
  />
- <div
- className="absolute inset-y-0 left-0 w-[64%] sm:w-[56%] md:w-[50%] bg-[#062653]/85"
- style={{ clipPath:"polygon(0 0, 100% 0, 82% 100%, 0 100%)" }}
- aria-hidden="true"
- />
- <div
- className="absolute -bottom-6 -left-6 h-24 w-40 rotate-[-14deg] bg-[#E82027]/90 shadow-lg"
- aria-hidden="true"
- />
- <div
- className="absolute inset-0 opacity-[0.08] mix-blend-screen"
- style={{
- backgroundImage:
-"linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)",
- backgroundSize:"28px 28px",
- }}
- aria-hidden="true"
- />
- <div className="absolute inset-0 flex items-center">
- <div className="max-w-[58%] pl-6 sm:pl-10 md:pl-14 lg:pl-16">
- <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-white/85 sm:text-xs">
- Petroleum Sector
- </p>
- <h2 className="mt-2 font-display text-3xl font-bold leading-tight text-white sm:text-4xl md:text-5xl lg:text-[54px]">
- Petroleum Refinery
- </h2>
- <div className="mt-3 h-1 w-16 rounded-full bg-[#E82027] md:w-20" />
- </div>
- </div>
- </div>
 
+
+ {/* Intro text below Petroleum Refinery banner */}
+ <p className="mt-6 text-[15px] leading-relaxed text-gray-700" style={{ maxWidth: "80rem" }}>
+   For optimum utilization of Petroleum energy, an infallible electrical design is a prerequisite. We provide the best testing and measuring equipment to help you aid in creating the most reliable and high-yielding electrical designs.
+ </p>
 
  {/* Section heading */}
  <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
@@ -289,8 +265,7 @@ function ProductCarousel({
  const compute = () => {
  const w = el.clientWidth;
  setViewportW(w);
- if (w >= 1600) setVisible(4);
- else if (w >= 1024) setVisible(3);
+ if (w >= 1024) setVisible(3);
  else if (w >= 640) setVisible(2);
  else setVisible(1);
  };
@@ -371,7 +346,7 @@ function ProductCarousel({
  transform: `translate3d(${translateX}px,0,0)`,
  transition: animate
  ? `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1)`
- :"none",
+ : "none",
  gap: `${GAP}px`,
  }}
  className="flex flex-nowrap will-change-transform"
@@ -386,7 +361,7 @@ function ProductCarousel({
  <img
  src={p.image}
  alt={p.imageAlt}
- loading={i === 0 ?"eager" :"lazy"}
+ loading={i === 0 ? "eager" : "lazy"}
  className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-[1.02]"
  />
  </div>

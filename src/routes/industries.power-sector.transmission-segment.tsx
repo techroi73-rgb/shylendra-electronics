@@ -7,6 +7,7 @@ import ctPtAnalyser from"../assets/product-ct-pt-analyser.png";
 import stepTouchLineImpedance from"../assets/product-step-touch-line-impedance.png";
 import earthingSafetyTools from"../assets/product-earthing-safety-tools.png";
 import primaryInjection from"../assets/product-primary-injection.png";
+import partialDischargeTest from"../assets/product-partial-discharge-test.png";
 
 export const Route = createFileRoute("/industries/power-sector/transmission-segment")({
  head: () => ({
@@ -96,6 +97,17 @@ const products: Product[] = [
 "Reliable performance for testing protection and switching equipment",
  ],
  },
+ {
+ name: "Partial Discharge Test",
+ category: "Power Sector / Transmission Segment",
+ img: partialDischargeTest,
+ features: [
+ "One device for GIS & MV Switchgear, HV/MV cables, transformers, rotating machines.",
+ "Ultra-Wide Band, fast integrated processing capability",
+ "Multiple Connectivity (Wi-Fi, Fibre Optics, USB, Bluetooth)",
+ "PD Pulse detector and waveform analyser.",
+ ],
+ },
 ];
 
 function TransmissionSegmentPage() {
@@ -129,6 +141,15 @@ function TransmissionSegmentPage() {
  breaker/CT testing performance across substations and transmission networks.
  </p>
  </div>
+ </section>
+
+ {/* Intro text block */}
+ <section className="bg-white py-10 md:py-12">
+  <div className="container-page">
+   <p className="max-w-4xl text-base leading-relaxed text-slate-600 md:text-[17px]">
+    The transmission of electricity is greatly influenced by the voltage distribution across the transmission lines, which can only be achieved with proper voltage control, testing, and monitoring. To attain the ideal electricity transmission, the right equipment is a prerequisite for the organizations.
+   </p>
+  </div>
  </section>
 
  {/* Products */}

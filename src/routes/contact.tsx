@@ -98,10 +98,10 @@ const FAQS = [
  q:"Do you support industrial applications?",
  a:"We support power, railways, refineries, laboratories, manufacturing plants and substations with dedicated application engineers.",
  },
- {
- q:"Can I download brochures?",
- a:"Yes — visit the Resources page for brochures, application notes, product videos and technical articles.",
- },
+  {
+    q: "Can I request product brochures?",
+    a: "Yes — contact our sales and application team or send an enquiry to receive technical datasheets and product brochures.",
+  },
  {
  q:"How do I apply for a career opening?",
  a:"Head to the Careers page to view current openings and submit your application with your CV.",

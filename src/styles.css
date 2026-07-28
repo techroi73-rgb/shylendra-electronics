@@ -163,6 +163,25 @@
   from { opacity: 0; transform: translateY(-10px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+/* Continuous Brand Marquee */
+@keyframes continuousBrandMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-brand-marquee {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  width: max-content !important;
+  animation: continuousBrandMarquee 25s linear infinite !important;
+  will-change: transform;
+}
+
 @keyframes nav-shimmer {
   0%   { transform: translateX(-40%); }
   100% { transform: translateX(140%); }

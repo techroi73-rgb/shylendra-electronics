@@ -17,7 +17,7 @@ import { toast } from"sonner";
 import { SiteLayout } from"../components/layout/SiteLayout";
 import { SectionHeading } from"../components/SectionHeading";
 
-import heroImg from"../assets/industry-substation.jpg";
+import heroImg from "../assets/hero-bg-banner.png";
 import prodPqa from"../assets/product-pqa.jpg";
 import prodClamp from"../assets/product-clamp.jpg";
 import prodInsulation from"../assets/product-insulation.jpg";
@@ -145,7 +145,7 @@ function SubstationsPage() {
  <section className="py-16 md:py-20">
  <div className="container-page">
  <SectionHeading eyebrow="Recommended Products" title="Complete substation test suite" />
- <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+ <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
  {products.map((p) => (
  <article key={p.name} className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-lg">
  <div className="aspect-[4/3] overflow-hidden bg-slate-100">
@@ -171,7 +171,7 @@ function SubstationsPage() {
  <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-accent">Benefits</p>
  <h2 className="font-display text-3xl font-bold md:text-4xl">Testing that protects the grid</h2>
  </div>
- <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+ <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
  {benefits.map((b) => (
  <div key={b.title} className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur">
  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent/20 text-accent">

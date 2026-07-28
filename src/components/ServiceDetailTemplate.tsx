@@ -135,7 +135,7 @@ export function ServiceDetailTemplate({ service }: { service: Service }) {
  View all products →
  </Link>
  </div>
- <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+ <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
  {products.map((p) => (
  <Link
  key={p.id}
@@ -161,7 +161,7 @@ export function ServiceDetailTemplate({ service }: { service: Service }) {
  <section className="bg-slate-50 py-14">
  <div className="container-page">
  <h2 className="mb-6 font-display text-2xl font-bold text-navy-deep">Industries Served</h2>
- <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+ <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
  {service.industries.map((i) => {
  const IIcon = INDUSTRY_ICONS[i] ?? Zap;
  const to = INDUSTRY_ROUTES[i] ??"/products";

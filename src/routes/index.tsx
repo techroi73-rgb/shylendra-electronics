@@ -74,7 +74,7 @@ import demoVideo from"../assets/testing-solutions-demo.mp4";
 export const Route = createFileRoute("/")({
  head: () => ({
  meta: [
- { title:"Shylendra Electronics — Industrial Test & Measurement Solutions" },
+ { title:"Shylendra Electronics ΓÇö Industrial Test & Measurement Solutions" },
  {
  name:"description",
  content:
@@ -238,7 +238,7 @@ function Home() {
  <IndustrialSolutions />
  <AboutPreview />
  <PowerSectorSection />
- <RailwaySectorSection />
+ <RailwaySectorSection isHomePage={true} />
  <LaboratoryEquipmentSection />
  <PetroleumRefinerySection />
  <PlantMaintenanceSection />
@@ -249,7 +249,6 @@ function Home() {
  
  
  <VideoDemo />
- <CaseStudies />
  <CtaBanner />
  <EnquiryForm />
  </SiteLayout>
@@ -265,69 +264,53 @@ const TRUSTED_BRANDS = [
 ];
 
 function TrustedBrands() {
- const renderGroup = (keyPrefix: string) => (
- <div className="flex shrink-0 items-center gap-5 pr-5 md:gap-6 md:pr-6" aria-hidden={keyPrefix ==="b"}>
- {TRUSTED_BRANDS.map((b, i) => (
- <div
- key={`${keyPrefix}-${b.name}-${i}`}
- className="group flex h-[120px] w-[180px] shrink-0 items-center justify-center rounded-[18px] border border-[#E7EBF1] bg-white p-4 shadow-[0_6px_18px_rgba(7,29,73,0.06)] transition duration-300 hover:-translate-y-[3px] hover:shadow-[0_14px_30px_rgba(7,29,73,0.12)] md:h-[160px] md:w-[260px]"
- >
- <img
- src={b.src}
- alt={b.alt}
- loading="lazy"
- className="max-h-[68%] max-w-[78%] object-contain"
- />
- </div>
- ))}
- </div>
- );
- return (
- <section className="relative overflow-hidden border-y border-[#EEF1F6] bg-white py-11 md:py-[65px]">
- <style>{`
- @keyframes trustedBrandsScroll {
- from { transform: translateX(0); }
- to { transform: translateX(-50%); }
- }
- .trusted-track {
- animation: trustedBrandsScroll 40s linear infinite;
- will-change: transform;
- }
- .trusted-slider:hover .trusted-track { animation-play-state: paused; }
- @media (prefers-reduced-motion: reduce) {
- .trusted-track { animation: none; }
- .trusted-slider { overflow-x: auto; }
- }
- `}</style>
+  const renderGroup = (keyPrefix: string) => (
+    <div className="flex flex-nowrap shrink-0 items-center gap-5 pr-5 md:gap-6 md:pr-6" aria-hidden={keyPrefix === "b" || keyPrefix === "d"}>
+      {TRUSTED_BRANDS.map((b, i) => (
+        <div
+          key={`${keyPrefix}-${b.name}-${i}`}
+          className="group flex h-[120px] w-[180px] shrink-0 items-center justify-center rounded-[18px] border border-[#E7EBF1] bg-white p-4 shadow-[0_6px_18px_rgba(7,29,73,0.06)] transition duration-300 hover:-translate-y-[3px] hover:shadow-[0_14px_30px_rgba(7,29,73,0.12)] md:h-[160px] md:w-[260px]"
+        >
+          <img
+            src={b.src}
+            alt={b.alt}
+            loading="lazy"
+            className="max-h-[68%] max-w-[78%] object-contain"
+          />
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <section className="relative overflow-hidden border-y border-[#EEF1F6] bg-white py-11 md:py-[65px]">
+      <div className="container-page text-center">
+        <div className="inline-flex flex-col items-center">
+          <span className="text-[13px] font-bold uppercase tracking-[0.32em] text-[#E51B23] md:text-[14px]">
+            Our Trusted Brands
+          </span>
+          <span className="mt-2 h-[3px] w-12 rounded-full bg-[#E51B23]" />
+        </div>
+        <h2 className="mx-auto mt-4 max-w-4xl font-display text-[26px] font-bold leading-[1.2] text-[#071D49] md:text-[36px] lg:text-[40px]">
+          Authorized global partners and technology leaders.
+        </h2>
+      </div>
 
- <div className="container-page text-center">
- <div className="inline-flex flex-col items-center">
- <span className="text-[13px] font-bold uppercase tracking-[0.32em] text-[#E51B23] md:text-[14px]">
- Our Trusted Brands
- </span>
- <span className="mt-2 h-[3px] w-12 rounded-full bg-[#E51B23]" />
- </div>
- <h2 className="mx-auto mt-4 max-w-4xl font-display text-[26px] font-bold leading-[1.2] text-[#071D49] md:text-[36px] lg:text-[40px]">
- Authorized global partners and technology leaders.
- </h2>
- </div>
+      <div className="relative mt-9 w-full overflow-hidden">
+        <div className="animate-brand-marquee flex flex-nowrap items-center w-max">
+          {renderGroup("a")}
+          {renderGroup("b")}
+          {renderGroup("c")}
+          {renderGroup("d")}
+        </div>
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-white to-transparent md:w-28" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-white to-transparent md:w-28" />
+      </div>
 
- <div className="trusted-slider relative mt-9 overflow-hidden">
- <div className="trusted-track flex w-max">
- {renderGroup("a")}
- {renderGroup("b")}
- </div>
- <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-white to-transparent md:w-28" />
- <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white to-transparent md:w-28" />
- </div>
-
-
-
- <div className="relative mt-8 h-[2px] w-full bg-[#F1D8DA]">
- <span className="absolute left-1/2 top-1/2 h-[3px] w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E51B23]" />
- </div>
- </section>
- );
+      <div className="relative mt-8 h-[2px] w-full bg-[#F1D8DA]">
+        <span className="absolute left-1/2 top-1/2 h-[3px] w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E51B23]" />
+      </div>
+    </section>
+  );
 }
 
 /* ------------------------ industrial solutions ------------------------ */
@@ -697,7 +680,7 @@ function Hero() {
  </div>
  </div>
 
- {/* Feature row — spans full width under hero content */}
+ {/* Feature row ΓÇö spans full width under hero content */}
  <div className="relative z-10 pb-4 motion-safe:animate-[heroFade_1s_ease-out_0.55s_both]">
  <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:max-w-[62%]">
  {features.map(({ Icon, t, s }, i) => (
@@ -938,8 +921,8 @@ const featuredProducts: FeaturedProduct[] = [
  img: multitester,
  features: [
 "2-wire and 4-wire continuity testing: 0.1 A, 0.2 A, 10 A",
-"Voltage drop ΔU at 25 A",
-"5 kV dielectric test and insulation resistance up to 50 GΩ",
+"Voltage drop ╬öU at 25 A",
+"5 kV dielectric test and insulation resistance up to 50 G╬⌐",
 "Continuity 25 A testing",
 "RCD testing types A, AC, B, B+, F and EV",
 "Customisable automatic test sequence with Pass/Fail sticker printing",
@@ -970,20 +953,7 @@ const featuredProducts: FeaturedProduct[] = [
 "Detects faulty contacts, unbalance and wear points",
 "Useful for motor overheating and lubrication problems",
 "Wide 2.8-inch display with automatic brightness adjustment",
-"Focus-free 38° x 28° field of view",
- ],
- },
- {
- name:"3rd Rail Voltage Detector",
- category:"Railway Testing Equipment",
- img: thirdRailDetector,
- features: [
-"Nominal voltage range of 1100 V AC / 1500 V DC",
-"Automatic voltage detection",
-"Surge voltage strength above 18 kV",
-"LED indication with colour coding",
-"Magnet support for secure contact",
-"Suitable for railway and metro testing applications",
+"Focus-free 38┬░ x 28┬░ field of view",
  ],
  },
 ];
@@ -1102,7 +1072,7 @@ function Services() {
  Engineering Services & Technical Support
  </h2>
  <p className="mt-4 text-white/75">
- Beyond supply — we design labs, install systems, calibrate instruments and train your
+ Beyond supply ΓÇö we design labs, install systems, calibrate instruments and train your
  teams for long-term operational reliability.
  </p>
  </div>
@@ -1193,7 +1163,7 @@ function VideoDemo() {
  <SectionHeading
  eyebrow="See it in action"
  title="See Our Testing Solutions in Action"
- description="Watch how our instruments and application engineers deliver measurable outcomes across power, railways and lab environments — then book a live demo tailored to your requirement."
+ description="Watch how our instruments and application engineers deliver measurable outcomes across power, railways and lab environments ΓÇö then book a live demo tailored to your requirement."
  />
  <div className="mt-8 flex flex-wrap gap-3">
  <Link
@@ -1414,7 +1384,7 @@ function EnquiryForm() {
  </span>
  <div>
  <p className="font-semibold text-navy-deep">Head Office</p>
- <p className="text-muted-foreground"># 52, 3rd Fl, GCV Heights, 9th Main Road, 3rd Block, Bangalore-560011, Karnataka, India — Landline: 080-26633195</p>
+ <p className="text-muted-foreground"># 52, 3rd Fl, GCV Heights, 9th Main Road, 3rd Block, Bangalore-560011, Karnataka, India - Landline: 080-26633195</p>
  </div>
  </li>
  </ul>
@@ -1440,7 +1410,7 @@ function EnquiryForm() {
  name="message"
  rows={4}
  maxLength={2000}
- placeholder="Tell us about your application, quantities, timelines…"
+ placeholder="Tell us about your application, quantities, timelines..."
  className="w-full rounded-md border border-input bg-white px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-electric focus:outline-none focus:ring-2 focus:ring-electric/25"
  />
  </div>
@@ -1449,7 +1419,7 @@ function EnquiryForm() {
  disabled={submitting}
  className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3 text-sm font-semibold text-navy-deep shadow-elegant transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
  >
- {submitting ?"Sending…" : (<>Submit Enquiry <ArrowRight className="h-4 w-4" /></>)}
+ {submitting ?"Sending..." : (<>Submit Enquiry <ArrowRight className="h-4 w-4" /></>)}
  </button>
  <p className="mt-3 text-xs text-muted-foreground">
  We respond within one working day. Your information is kept confidential.
@@ -1498,7 +1468,7 @@ function SelectField({ label, name, options }: { label: string; name: string; op
  defaultValue=""
  className="w-full rounded-md border border-input bg-white px-3 py-2.5 text-sm text-foreground focus:border-electric focus:outline-none focus:ring-2 focus:ring-electric/25"
  >
- <option value="" disabled>Select…</option>
+ <option value="" disabled>Select...</option>
  {options.map((o) => (
  <option key={o} value={o}>{o}</option>
  ))}

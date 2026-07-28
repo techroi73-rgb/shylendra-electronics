@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from"react";
-import { Link } from"@tanstack/react-router";
-import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Wrench } from"lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Wrench } from "lucide-react";
+import { AnimatedIndustryBanner } from "./AnimatedIndustryBanner";
 
-import bannerAsset from"../assets/plant-maintenance-banner.jpg";
-import vatImg from"../assets/product-pm-vat.png";
-import clampImg from"../assets/product-pm-clamp.png";
-import irImg from"../assets/product-pm-ir.png";
-import mtImg from"../assets/product-pm-mt.png";
-import itImg from"../assets/product-pm-it.png";
+import bannerAsset from "../assets/plant-maintenance-banner.jpg";
+import vatImg from "../assets/product-pm-vat.png";
+import clampImg from "../assets/product-pm-clamp.png";
+import irImg from "../assets/product-pm-ir.png";
+import mtImg from "../assets/product-pm-mt.png";
+import itImg from "../assets/product-pm-it.png";
 
 type Product = {
  id: string;
@@ -24,7 +25,7 @@ type Product = {
 };
 
 type Category = {
- id:"plant-maintenance";
+ id: "plant-maintenance";
  name: string;
  label: string;
  description: string;
@@ -33,17 +34,17 @@ type Category = {
 
 export const plantMaintenanceCategories: Category[] = [
  {
- id:"plant-maintenance",
- name:"Plant Maintenance",
- label:"PLANT MAINTENANCE",
+ id: "plant-maintenance",
+ name: "Plant Maintenance",
+ label: "PLANT MAINTENANCE",
  description:
 "Explore electrical testing, safety, inspection and diagnostic equipment for preventive maintenance, troubleshooting and industrial asset reliability.",
  products: [
  {
- id:"voltage-absence-tester",
- title:"Voltage Absence Tester",
+ id: "voltage-absence-tester",
+ title: "Voltage Absence Tester",
  image: vatImg,
- category:"Plant Maintenance",
+ category: "Plant Maintenance",
  shortDescription:
 "Essential tool for electricians to confirm the absence of voltage before working on installations up to ~1000 V.",
  features: [
@@ -52,16 +53,16 @@ export const plantMaintenanceCategories: Category[] = [
 "Comprehensive circuit, supply & lead autotest",
 "Stray-voltage detection support",
  ],
- tags: ["CAT IV","IEC 61243-3"],
- slug:"voltage-absence-tester",
- quoteSubject:"Voltage Absence Tester",
- imageAlt:"Voltage absence tester with probes",
+ tags: ["CAT IV", "IEC 61243-3"],
+ slug: "voltage-absence-tester",
+ quoteSubject: "Voltage Absence Tester",
+ imageAlt: "Voltage absence tester with probes",
  },
  {
- id:"high-current-leakage-clamp-meter",
- title:"High Current / Leakage Current Clamp Meter",
+ id: "high-current-leakage-clamp-meter",
+ title: "High Current / Leakage Current Clamp Meter",
  image: clampImg,
- category:"Plant Maintenance",
+ category: "Plant Maintenance",
  shortDescription:
 "Two-in-one clamp meter and DMM measuring leakage from ~30 µA up to 2000 A AC / 3000 A DC.",
  features: [
@@ -71,16 +72,16 @@ export const plantMaintenanceCategories: Category[] = [
 "50/60 Hz anti-harmonic filter & true inrush",
 "Data recording & backlit display",
  ],
- tags: ["Clamp + DMM","True Inrush"],
- slug:"high-current-leakage-clamp-meter",
- quoteSubject:"High Current / Leakage Current Clamp Meter",
- imageAlt:"High current leakage clamp meter",
+ tags: ["Clamp + DMM", "True Inrush"],
+ slug: "high-current-leakage-clamp-meter",
+ quoteSubject: "High Current / Leakage Current Clamp Meter",
+ imageAlt: "High current leakage clamp meter",
  },
  {
- id:"ir-thermometer",
- title:"IR Thermometer",
+ id: "ir-thermometer",
+ title: "IR Thermometer",
  image: irImg,
- category:"Plant Maintenance",
+ category: "Plant Maintenance",
  shortDescription:
 "Rugged IP65 infrared thermometer with dual-laser sighting for precise non-contact measurements.",
  features: [
@@ -89,16 +90,16 @@ export const plantMaintenanceCategories: Category[] = [
 "IP65 ingress protection",
 "Dual-laser sight for precise targeting",
  ],
- tags: ["IP65","Dual Laser"],
- slug:"ir-thermometer",
- quoteSubject:"IR Thermometer",
- imageAlt:"Handheld infrared thermometer",
+ tags: ["IP65", "Dual Laser"],
+ slug: "ir-thermometer",
+ quoteSubject: "IR Thermometer",
+ imageAlt: "Handheld infrared thermometer",
  },
  {
- id:"multitester-machine-electrical-tester",
- title:"Multitester Machine & Electrical Tester",
+ id: "multitester-machine-electrical-tester",
+ title: "Multitester Machine & Electrical Tester",
  image: mtImg,
- category:"Plant Maintenance",
+ category: "Plant Maintenance",
  shortDescription:
 "Multifunction electrical safety tester with 2- and 4-wire continuity, insulation, RCD and voltage-drop testing.",
  features: [
@@ -108,16 +109,16 @@ export const plantMaintenanceCategories: Category[] = [
 "Customizable automatic test sequences",
 "Pass/fail sticker & auto result printing",
  ],
- tags: ["Multifunction","Auto Sequence"],
- slug:"multitester-machine-electrical-tester",
- quoteSubject:"Multitester Machine & Electrical Tester",
- imageAlt:"Multitester machine and electrical tester",
+ tags: ["Multifunction", "Auto Sequence"],
+ slug: "multitester-machine-electrical-tester",
+ quoteSubject: "Multitester Machine & Electrical Tester",
+ imageAlt: "Multitester machine and electrical tester",
  },
  {
- id:"installation-tester",
- title:"Installation Tester",
+ id: "installation-tester",
+ title: "Installation Tester",
  image: itImg,
- category:"Plant Maintenance",
+ category: "Plant Maintenance",
  shortDescription:
 "Portable installation tester covering earth, insulation, continuity and RCD measurements with Android reporting.",
  features: [
@@ -127,10 +128,10 @@ export const plantMaintenanceCategories: Category[] = [
 "Automatic test sequences",
 "Android app support for report generation",
  ],
- tags: ["Portable","Android App"],
- slug:"installation-tester",
- quoteSubject:"Installation Tester",
- imageAlt:"Portable electrical installation tester",
+ tags: ["Portable", "Android App"],
+ slug: "installation-tester",
+ quoteSubject: "Installation Tester",
+ imageAlt: "Portable electrical installation tester",
  },
  ],
  },
@@ -148,51 +149,26 @@ export function PlantMaintenanceSection() {
  /* ignore */
  }
  const el = document.getElementById("enquiry-form");
- if (el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+ if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
  };
 
  return (
  <section className="bg-[#F7F9FC] px-6 py-8 md:py-10">
  <div className="container-page">
- {/* Compact banner */}
- <div className="relative h-[240px] w-full overflow-hidden rounded-[16px] shadow-xl md:h-[310px] lg:h-[330px]">
- <img
- src={bannerAsset}
- alt="Plant Maintenance — technician inspecting rotating industrial machinery"
- className="h-full w-full object-cover object-right md:object-center"
- loading="lazy"
+ {/* Animated Industry Banner */}
+ <AnimatedIndustryBanner
+ label="Maintenance Sector"
+ heading="Plant Maintenance"
+ description="Specialized diagnostic instruments, thermal cameras, and insulation testers for preventive plant maintenance."
+ bannerImage={bannerAsset}
+ industryType="plant-maintenance"
  />
- <div
- className="absolute inset-y-0 left-0 w-[64%] sm:w-[56%] md:w-[50%] bg-[#062653]/85"
- style={{ clipPath:"polygon(0 0, 100% 0, 82% 100%, 0 100%)" }}
- aria-hidden="true"
- />
- <div
- className="absolute -bottom-6 -left-6 h-24 w-40 rotate-[-14deg] bg-[#E82027]/90 shadow-lg"
- aria-hidden="true"
- />
- <div
- className="absolute inset-0 opacity-[0.08] mix-blend-screen"
- style={{
- backgroundImage:
-"linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)",
- backgroundSize:"28px 28px",
- }}
- aria-hidden="true"
- />
- <div className="absolute inset-0 flex items-center">
- <div className="max-w-[58%] pl-6 sm:pl-10 md:pl-14 lg:pl-16">
- <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-white/85 sm:text-xs">
- Maintenance Sector
- </p>
- <h2 className="mt-2 font-display text-3xl font-bold leading-tight text-white sm:text-4xl md:text-5xl lg:text-[54px]">
- Plant Maintenance
- </h2>
- <div className="mt-3 h-1 w-16 rounded-full bg-[#E82027] md:w-20" />
- </div>
- </div>
- </div>
 
+
+ {/* Intro text below Plant Maintenance banner */}
+ <p className="mt-6 text-[15px] leading-relaxed text-gray-700" style={{ maxWidth: "80rem" }}>
+   We provide the best equipment for plant maintenance for safeguarding your industry from electrical design faults, and system failures, and keep all the important assets protected at all times.
+ </p>
 
  {/* Section heading */}
  <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
@@ -273,8 +249,7 @@ function ProductCarousel({
  const compute = () => {
  const w = el.clientWidth;
  setViewportW(w);
- if (w >= 1600) setVisible(4);
- else if (w >= 1024) setVisible(3);
+ if (w >= 1024) setVisible(3);
  else if (w >= 640) setVisible(2);
  else setVisible(1);
  };
@@ -355,7 +330,7 @@ function ProductCarousel({
  transform: `translate3d(${translateX}px,0,0)`,
  transition: animate
  ? `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1)`
- :"none",
+ : "none",
  gap: `${GAP}px`,
  }}
  className="flex flex-nowrap will-change-transform"
@@ -370,7 +345,7 @@ function ProductCarousel({
  <img
  src={p.image}
  alt={p.imageAlt}
- loading={i === 0 ?"eager" :"lazy"}
+ loading={i === 0 ? "eager" : "lazy"}
  className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-[1.02]"
  />
  </div>

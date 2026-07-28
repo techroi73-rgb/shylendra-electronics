@@ -298,7 +298,7 @@ function ProductDetailPage() {
  <section className="bg-slate-50 py-14">
  <div className="container-page">
  <h2 className="mb-6 font-display text-2xl font-bold text-navy-deep">Suitable Industries</h2>
- <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+ <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
  {product.industries.map((i) => {
  const Icon = INDUSTRY_ICONS[i] ?? Zap;
  const to = INDUSTRY_ROUTES[i] ??"/products";
@@ -356,7 +356,7 @@ function ProductDetailPage() {
  <section className="bg-slate-50 py-14">
  <div className="container-page">
  <h2 className="mb-6 font-display text-2xl font-bold text-navy-deep">Related Products</h2>
- <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+ <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
  {related.map((r) => (
  <Link
  key={r.id}

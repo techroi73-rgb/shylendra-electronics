@@ -150,6 +150,15 @@ function GeneratingPlantPage() {
  </div>
  </section>
 
+  {/* Intro text block */}
+  <section className="bg-white py-10 md:py-12">
+   <div className="container-page">
+    <p className="max-w-4xl text-base leading-relaxed text-slate-600 md:text-[17px]">
+     For generating an efficient amount of energy from power plants, all power transformers, generators, and rotating machines need to be fully operational. Therefore in order to keep the systems updated and maintained, they need to be checked and tested frequently and with enhanced precision. For this, we render high accuracy testing kits and measuring instruments and ensure the high performance of power plant machines.
+    </p>
+   </div>
+  </section>
+
  {/* Products */}
  </SiteLayout>
  );

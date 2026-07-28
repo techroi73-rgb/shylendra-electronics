@@ -381,6 +381,9 @@ function ProductCarousel({
  // Clone first `visible` items to end for seamless loop
  const slides = useMemo(() => {
  if (!N) return [] as (Product & { _k: string })[];
+ if (N <= visible) {
+ return products.map((p) => ({ ...p, _k: p.id }));
+ }
  const clones = products.slice(0, Math.min(visible, N)).map((p, i) => ({
  ...p,
  _k: `clone-${i}-${p.id}`,
@@ -398,8 +401,7 @@ function ProductCarousel({
  const compute = () => {
  const w = el.clientWidth;
  setViewportW(w);
- if (w >= 1600) setVisible(4);
- else if (w >= 1024) setVisible(3);
+ if (w >= 1024) setVisible(3);
  else if (w >= 640) setVisible(2);
  else setVisible(1);
  };

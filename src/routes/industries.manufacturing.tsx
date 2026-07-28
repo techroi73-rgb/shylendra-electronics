@@ -19,78 +19,79 @@ import { toast } from"sonner";
 import { SiteLayout } from"../components/layout/SiteLayout";
 import { SectionHeading } from"../components/SectionHeading";
 
-import heroImg from"../assets/industry-manufacturing.jpg";
-import prodPqa from"../assets/product-pqa.jpg";
-import prodClamp from"../assets/product-clamp.jpg";
-import prodInsulation from"../assets/product-insulation.jpg";
-import prodThermal from"../assets/product-thermal.jpg";
+import heroManufacturing from "../assets/hero-manufacturing-plants.png";
+import prodClamp from "../assets/product-clamp.jpg";
+import prodInsulation from "../assets/product-insulation.jpg";
+import prodThermal from "../assets/product-thermal.jpg";
+import prodPqa from "../assets/product-pqa.jpg";
 
 export const Route = createFileRoute("/industries/manufacturing")({
- head: () => ({
- meta: [
- { title:"Manufacturing Plant Testing & Safety Solutions — Shylendra Electronics" },
- {
- name:"description",
- content:
-"Clamp meters, insulation testers, thermal imagers, PQ analysers, multimeters and installation testers for manufacturing plant safety and reliability.",
- },
- {
- name:"keywords",
- content:
-"manufacturing plant testing, electrical safety, insulation tester, thermal imaging camera, power quality analyser, installation tester, clamp meter",
- },
- { property:"og:title", content:"Manufacturing Plant Testing & Safety Solutions — Shylendra Electronics" },
- {
- property:"og:description",
- content:
-"Electrical testing, safety inspection, quality control and maintenance solutions for manufacturing industries.",
- },
- ],
- }),
- component: ManufacturingPage,
+  head: () => ({
+    meta: [
+      { title: "Manufacturing Plant Testing & Safety Solutions — Shylendra Electronics" },
+      {
+        name: "description",
+        content:
+          "Clamp meters, insulation testers, thermal imagers, PQ analysers, multimeters and installation testers for manufacturing plant safety and reliability.",
+      },
+      {
+        name: "keywords",
+        content:
+          "manufacturing plant testing, electrical safety, insulation tester, thermal imaging camera, power quality analyser, installation tester, clamp meter",
+      },
+      { property: "og:title", content: "Manufacturing Plant Testing & Safety Solutions — Shylendra Electronics" },
+      {
+        property: "og:description",
+        content:
+          "Electrical testing, safety inspection, quality control and maintenance solutions for manufacturing industries.",
+      },
+    ],
+  }),
+  component: ManufacturingPage,
 });
 
 type Product = { name: string; use: string; img: string };
 
 const products: Product[] = [
- { name:"Clamp Meters", use:"AC/DC current, voltage and leakage measurement on live circuits.", img: prodClamp },
- { name:"Insulation Testers", use:"IR testing of motors, cables and panel wiring.", img: prodInsulation },
- { name:"Thermal Imaging Cameras", use:"Hotspot detection on panels, motors and connections.", img: prodThermal },
- { name:"Power Quality Analysers", use:"Harmonics, sag/swell, energy and load audits.", img: prodPqa },
- { name:"Multimeters", use:"Everyday V/I/R and continuity checks for electricians.", img: prodClamp },
- { name:"Installation Testers", use:"Loop, RCD, earth and continuity testing for panels & feeders.", img: prodInsulation },
- { name:"IR Thermometers", use:"Non-contact temperature checks for bearings and joints.", img: prodThermal },
+  { name: "Clamp Meters", use: "AC/DC current, voltage and leakage measurement on live circuits.", img: prodClamp },
+  { name: "Insulation Testers", use: "IR testing of motors, cables and panel wiring.", img: prodInsulation },
+  { name: "Thermal Imaging Cameras", use: "Hotspot detection on panels, motors and connections.", img: prodThermal },
+  { name: "Power Quality Analysers", use: "Harmonics, sag/swell, energy and load audits.", img: prodPqa },
+  { name: "Multimeters", use: "Everyday V/I/R and continuity checks for electricians.", img: prodClamp },
+  { name: "Installation Testers", use: "Loop, RCD, earth and continuity testing for panels & feeders.", img: prodInsulation },
+  { name: "IR Thermometers", use: "Non-contact temperature checks for bearings and joints.", img: prodThermal },
 ];
 
 const applicationAreas = [
- { icon: Factory, title:"Electrical Panels", desc:"LT/HT panel inspection and safety verification." },
- { icon: Cog, title:"Motors", desc:"IR, winding resistance and thermal diagnostics for motors." },
- { icon: BarChart3, title:"Production Lines", desc:"PQ and load monitoring on critical production feeders." },
- { icon: Zap, title:"Power Systems", desc:"Distribution, capacitor banks and transformer checks." },
- { icon: ShieldCheck, title:"Safety Checks", desc:"Earthing, RCD, insulation and voltage-absence verification." },
- { icon: ClipboardCheck, title:"Quality Control Labs", desc:"Bench instrumentation for QC and product testing." },
+  { icon: Factory, title: "Electrical Panels", desc: "LT/HT panel inspection and safety verification." },
+  { icon: Cog, title: "Motors", desc: "IR, winding resistance and thermal diagnostics for motors." },
+  { icon: BarChart3, title: "Production Lines", desc: "PQ and load monitoring on critical production feeders." },
+  { icon: Zap, title: "Power Systems", desc: "Distribution, capacitor banks and transformer checks." },
+  { icon: ShieldCheck, title: "Safety Checks", desc: "Earthing, RCD, insulation and voltage-absence verification." },
+  { icon: ClipboardCheck, title: "Quality Control Labs", desc: "Bench instrumentation for QC and product testing." },
 ];
 
 const challenges = [
- { icon: AlertTriangle, title:"Unplanned breakdowns", desc:"Motor and panel failures halt production lines." },
- { icon: Thermometer, title:"Overheating equipment", desc:"Hotspots and thermal stress reduce asset life." },
- { icon: Gauge, title:"Power quality issues", desc:"Harmonics and unbalance impact sensitive equipment." },
- { icon: ShieldCheck, title:"Safety incidents", desc:"Shock and arc-flash risks in busy production floors." },
+  { icon: AlertTriangle, title: "Unplanned breakdowns", desc: "Motor and panel failures halt production lines." },
+  { icon: Thermometer, title: "Overheating equipment", desc: "Hotspots and thermal stress reduce asset life." },
+  { icon: Gauge, title: "Power quality issues", desc: "Harmonics and unbalance impact sensitive equipment." },
+  { icon: ShieldCheck, title: "Safety incidents", desc: "Shock and arc-flash risks in busy production floors." },
 ];
 
 const benefits = [
- { icon: Activity, title:"Reduce breakdowns", desc:"Early detection prevents unplanned downtime." },
- { icon: ShieldCheck, title:"Improve electrical safety", desc:"Standardised testing protects operators and assets." },
- { icon: Cog, title:"Improve production reliability", desc:"Stable power keeps lines running." },
- { icon: CheckCircle2, title:"Detect faults early", desc:"Thermal, PQ and IR trends surface issues before failure." },
+  { icon: Activity, title: "Reduce breakdowns", desc: "Early detection prevents unplanned downtime." },
+  { icon: ShieldCheck, title: "Improve electrical safety", desc: "Standardised testing protects operators and assets." },
+  { icon: Cog, title: "Improve production reliability", desc: "Stable power keeps lines running." },
+  { icon: CheckCircle2, title: "Detect faults early", desc: "Thermal, PQ and IR trends surface issues before failure." },
 ];
 
 function ManufacturingPage() {
- return (
- <SiteLayout>
- <section className="relative overflow-hidden bg-navy-deep text-white">
- <img src={heroImg} alt="Manufacturing plant" className="absolute inset-0 h-full w-full object-cover opacity-30" />
- <div className="absolute inset-0 bg-gradient-to-r from-navy-deep via-navy-deep/90 to-navy-deep/60" />
+  return (
+    <SiteLayout>
+      <section className="relative overflow-hidden bg-[#041938] py-16 text-white md:py-24">
+        <img src={heroManufacturing} alt="Manufacturing plant" className="absolute inset-0 h-full w-full object-cover object-center opacity-85" loading="eager" decoding="async" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#041938]/70 via-[#062653]/50 to-[#041938]/80" />
+        <div className="absolute inset-0 bg-black/20" />
  <div className="container-page relative py-16 md:py-24">
  <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-white/70">
  <Link to="/" className="hover:text-accent">Home</Link>
@@ -135,7 +136,7 @@ function ManufacturingPage() {
  <section className="bg-slate-50 py-16 md:py-20">
  <div className="container-page">
  <SectionHeading align="center" eyebrow="Manufacturing Challenges" title="Common pain points we solve" />
- <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+ <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
  {challenges.map((c) => (
  <div key={c.title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md">
  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent">
@@ -169,7 +170,7 @@ function ManufacturingPage() {
  <section className="bg-slate-50 py-16 md:py-20">
  <div className="container-page">
  <SectionHeading eyebrow="Recommended Products" title="Instruments for manufacturing teams" />
- <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+ <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
  {products.map((p) => (
  <article key={p.name} className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-lg">
  <div className="aspect-[4/3] overflow-hidden bg-slate-100">
@@ -195,7 +196,7 @@ function ManufacturingPage() {
  <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-accent">Benefits</p>
  <h2 className="font-display text-3xl font-bold md:text-4xl">Reliable manufacturing starts with reliable testing</h2>
  </div>
- <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+ <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
  {benefits.map((b) => (
  <div key={b.title} className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur">
  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent/20 text-accent">

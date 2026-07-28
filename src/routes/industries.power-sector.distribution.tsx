@@ -62,18 +62,16 @@ const products: Product[] = [
  ],
  },
  {
- name:"Power Quality Analyser",
- category:"Power Sector / Distribution",
- img: powerQualityAnalyser,
- features: [
-"Full compliance with IEC 61000-4-30 Class A Ed 3",
-"Supports 4 voltage and 4 current inputs",
-"Voltage ranges up to 1000 V AC/DC",
-"Current measurement above 5000 A using clamp",
-"Transient recording, alarm, true inrush and complete power analysis",
-"Electrical network monitoring with alarm settings",
-"Suitable for power quality monitoring in distribution networks",
- ],
+  name: "Power Quality Analyser",
+  category: "Power Sector / Distribution",
+  img: powerQualityAnalyser,
+  features: [
+    "Full compliance with IEC 61000-4-30 Class A Ed 3, with 4 voltage and 4 current input.",
+    "Voltage ranges up to 1000V AC/DC.",
+    "Current measurement will be more than 5000A using clamp.",
+    "Transient, recording, alarm, true inrush and complete power analysis.",
+    "Electrical network monitoring with setting of alarms",
+  ],
  },
 ];
 
@@ -109,6 +107,15 @@ function DistributionPage() {
  </p>
  </div>
  </section>
+
+  {/* Intro text block */}
+  <section className="bg-white py-10 md:py-12">
+   <div className="container-page">
+    <p className="max-w-4xl text-base leading-relaxed text-slate-600 md:text-[17px]">
+     Power distribution is an important cluster of industries that include the production of machinery, electric lines and transformers as well as line management systems (such as "smart-grid" technology) that improve efficiency. For providing power to massive infrastructure, streamlined and efficient power distribution is necessary. For enhancing the efficiency of power distribution, we have effective power efficiency solutions and equipment.
+    </p>
+   </div>
+  </section>
 
  {/* Products */}
 

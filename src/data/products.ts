@@ -60,6 +60,8 @@ export type Product = {
  industries: string[];
  downloads?: { label: string; href: string; type:"brochure" |"datasheet" |"manual" }[];
  featured?: boolean;
+ powerSectorCategory?: "generating-plant" | "transmission-segment" | "distribution";
+ railwayCategory?: "metro-railways" | "railway-application";
  createdAt: string;
 };
 
@@ -297,6 +299,7 @@ export const products: Product[] = [
 "Suitable for railway and metro testing applications",
  ],
  industries: ["Railways & Metro"],
+ railwayCategory: "metro-railways",
  downloads: DEFAULT_DOWNLOADS,
  featured: true,
  createdAt:"2026-06-14",
@@ -544,6 +547,7 @@ export const products: Product[] = [
 "Safe, reliable field testing design",
  ],
  industries: ["Railways & Metro","Safety & Audits"],
+ railwayCategory: "metro-railways",
  downloads: DEFAULT_DOWNLOADS,
  createdAt:"2026-06-01",
  },
@@ -563,6 +567,7 @@ export const products: Product[] = [
 "Large voltage and frequency display",
  ],
  industries: ["Railways & Metro","Safety & Audits"],
+ railwayCategory: "railway-application",
  downloads: DEFAULT_DOWNLOADS,
  createdAt:"2026-05-31",
  },
@@ -582,6 +587,7 @@ export const products: Product[] = [
 "DC voltage output",
  ],
  industries: ["Railways & Metro"],
+ railwayCategory: "railway-application",
  downloads: DEFAULT_DOWNLOADS,
  createdAt:"2026-05-30",
  },
@@ -601,6 +607,7 @@ export const products: Product[] = [
 "Auto DAR, PI, DD and temperature-reference",
  ],
  industries: ["Railways & Metro","Power Sector"],
+ railwayCategory: "railway-application",
  downloads: DEFAULT_DOWNLOADS,
  createdAt:"2026-05-29",
  },
@@ -620,6 +627,7 @@ export const products: Product[] = [
 "Battery operation with thermal printer",
  ],
  industries: ["Railways & Metro","Plant Maintenance"],
+ railwayCategory: "railway-application",
  downloads: DEFAULT_DOWNLOADS,
  createdAt:"2026-05-28",
  },
@@ -639,6 +647,7 @@ export const products: Product[] = [
 "Simultaneous current measurement",
  ],
  industries: ["Railways & Metro","Plant Maintenance"],
+ railwayCategory: "railway-application",
  downloads: DEFAULT_DOWNLOADS,
  createdAt:"2026-05-27",
  },
@@ -658,6 +667,7 @@ export const products: Product[] = [
 "Complete kit with insulated probe and carry bag",
  ],
  industries: ["Railways & Metro","Safety & Audits"],
+ railwayCategory: "railway-application",
  downloads: DEFAULT_DOWNLOADS,
  createdAt:"2026-05-26",
  },

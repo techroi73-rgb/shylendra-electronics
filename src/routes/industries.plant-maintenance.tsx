@@ -1,22 +1,27 @@
-import { createFileRoute } from"@tanstack/react-router";
-import { SiteLayout } from"../components/layout/SiteLayout";
-import { PageHero } from"../components/PageHero";
-import { PlantMaintenanceSection } from"../components/PlantMaintenanceSection";
+import { createFileRoute } from "@tanstack/react-router";
+import { CheckCircle2 } from "lucide-react";
+import { SiteLayout } from "../components/layout/SiteLayout";
+import { PageHero } from "../components/PageHero";
+import { AnimatedIndustryBanner } from "../components/AnimatedIndustryBanner";
+import { plantMaintenanceCategories } from "../components/PlantMaintenanceSection";
+
+import heroPlantMaintenance from "../assets/hero-plant-maintenance.png";
+import bannerAsset from "../assets/plant-maintenance-banner.jpg";
 
 export const Route = createFileRoute("/industries/plant-maintenance")({
  head: () => ({
  meta: [
- { title:"Plant Maintenance Testing Solutions — Shylendra Electronics" },
+ { title: "Plant Maintenance Testing Solutions — Shylendra Electronics" },
  {
- name:"description",
+ name: "description",
  content:
-"Clamp meters, insulation testers, motor testers, vibration analysers and thermal imagers for preventive and predictive plant maintenance.",
+ "Predictive maintenance tools, thermography, vibration measurement, power quality analysis and insulation testers for industrial plant maintenance.",
  },
- { property:"og:title", content:"Plant Maintenance Testing Solutions — Shylendra Electronics" },
+ { property: "og:title", content: "Plant Maintenance Testing Solutions — Shylendra Electronics" },
  {
- property:"og:description",
+ property: "og:description",
  content:
-"Preventive and predictive maintenance instruments for motors, panels, cables and rotating equipment.",
+ "Predictive & preventive maintenance tools for industrial plants, factories and continuous process facilities.",
  },
  ],
  }),
@@ -24,19 +29,118 @@ export const Route = createFileRoute("/industries/plant-maintenance")({
 });
 
 function PlantMaintenancePage() {
+ const category = plantMaintenanceCategories[0];
+
+ const scrollToEnquiry = (subject: string) => {
+ try {
+ sessionStorage.setItem("enquirySubject", subject);
+ } catch {
+ /* ignore */
+ }
+ const el = document.getElementById("enquiry-form");
+ if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+ };
+
  return (
  <SiteLayout>
  <PageHero
+ bgImage={heroPlantMaintenance}
  eyebrow="Industry Sector"
  title="Plant Maintenance Testing Solutions"
  description="Reliable instruments for preventive and predictive maintenance of motors, panels, cables and rotating equipment."
  crumbs={[
- { label:"Home", to:"/" },
- { label:"Industries", to:"/industries" },
- { label:"Plant Maintenance" },
+ { label: "Home", to: "/" },
+ { label: "Industries", to: "/industries" },
+ { label: "Plant Maintenance" },
  ]}
  />
- <PlantMaintenanceSection />
+
+ <section className="bg-[#F7F9FC] px-6 py-8 md:py-10">
+ <div className="container-page">
+ <AnimatedIndustryBanner
+ label="Maintenance Sector"
+ heading="Plant Maintenance"
+ description="Specialized diagnostic instruments, thermal cameras, and insulation testers for preventive plant maintenance."
+ bannerImage={bannerAsset}
+ industryType="plant-maintenance"
+ />
+
+ <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
+ <div className="max-w-2xl">
+ <p className="text-[12px] font-bold uppercase tracking-[0.22em] text-[#E82027]">
+ {category.label}
+ </p>
+ <h3 className="mt-1.5 font-display text-[26px] font-bold text-[#071D49] md:text-[30px]">
+ {category.name} Products
+ </h3>
+ <p className="mt-2 text-[14px] leading-relaxed text-slate-600">
+ {category.description}
+ </p>
+ </div>
+ <p className="text-[13px] text-slate-500">
+ Showing{" "}
+ <span className="font-semibold text-[#071D49]">
+ {category.products.length}
+ </span>{" "}
+ products
+ </p>
+ </div>
+
+ {/* 2-column Grid display for Dropdown Industry Page */}
+ <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+ {category.products.map((p) => (
+ <article
+ key={p.id}
+ className="group flex flex-col overflow-hidden rounded-[14px] border border-[#DDE5EE] bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+ >
+ <div className="flex h-[220px] items-center justify-center overflow-hidden bg-white p-4">
+ <img
+ src={p.image}
+ alt={p.imageAlt}
+ className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-[1.02]"
+ />
+ </div>
+ <div className="flex flex-1 flex-col border-t border-slate-100 p-5">
+ <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#E82027]">
+ {category.label}
+ </p>
+ {p.brand && (
+ <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+ {p.brand}
+ </p>
+ )}
+ <h4 className="mt-1.5 font-display text-[18px] font-semibold leading-snug text-[#071D49]">
+ {p.title}
+ </h4>
+ <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600">
+ {p.shortDescription}
+ </p>
+ <ul className="mt-3 space-y-1.5">
+ {p.features.map((f) => (
+ <li
+ key={f}
+ className="flex items-start gap-2 text-[12.5px] leading-relaxed text-slate-600"
+ >
+ <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E82027]" />
+ <span>{f}</span>
+ </li>
+ ))}
+ </ul>
+ <div className="mt-6 flex items-center gap-3">
+ <button
+ type="button"
+ onClick={() => scrollToEnquiry(`${p.quoteSubject} (${category.name})`)}
+ className="w-full rounded-lg bg-[#062653] px-4 py-2.5 text-center text-[13px] font-semibold text-white transition hover:bg-[#071D49]"
+ >
+ Request Quote
+ </button>
+ </div>
+ </div>
+ </article>
+ ))}
+ </div>
+ </div>
+ </section>
  </SiteLayout>
  );
 }
