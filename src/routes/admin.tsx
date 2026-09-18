@@ -27,7 +27,10 @@ import {
   Zap,
   Settings,
   MapPin,
-  Building2
+  Building2,
+  Mail,
+  Send,
+  ShieldCheck
 } from "lucide-react";
 
 function formatWhatsAppUrl(phone: string, name?: string, subject?: string): string {
@@ -90,6 +93,13 @@ const DEFAULT_FALLBACK_SETTINGS: Record<string, string> = {
   office_address: "3rd Floor, 52, 9th Main Rd, Jaya Nagar 1st Block, Jayanagar 3rd Block, Jayanagar, Bengaluru, Karnataka 560011, India",
   working_hours: "Monday – Saturday: 9:00 AM – 6:30 PM",
   google_maps_url: "https://www.google.com/maps?q=3rd+Floor,+52,+9th+Main+Rd,+Jayanagar,+Bengaluru,+Karnataka+560011&output=embed",
+  smtp_host: "ns1.sslsecure.co.in",
+  smtp_port: "465",
+  smtp_secure: "true",
+  smtp_user: "",
+  smtp_pass: "",
+  smtp_from: "info@shylendraelectronics.in",
+  smtp_to: "smithag302@gmail.com",
 };
 
 export const Route = createFileRoute("/admin")({
@@ -119,6 +129,50 @@ function AdminPage() {
   const [editingItem, setEditingItem] = useState<any | null>(null);
   const [featuresText, setFeaturesText] = useState<string>("");
   const [specsList, setSpecsList] = useState<{ label: string; value: string }[]>([]);
+
+  // SMTP Test Email State
+  const [smtpTestEmail, setSmtpTestEmail] = useState("smithag302@gmail.com");
+  const [smtpTesting, setSmtpTesting] = useState(false);
+  const [smtpTestResult, setSmtpTestResult] = useState<{ success?: boolean; message?: string } | null>(null);
+
+  const handleSendTestEmail = async () => {
+    setSmtpTesting(true);
+    setSmtpTestResult(null);
+    try {
+      const res = await fetch("/api/admin/smtp/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: smtpTestEmail || "smithag302@gmail.com",
+          user: siteSettings.smtp_user || "",
+          pass: siteSettings.smtp_pass || "",
+          host: siteSettings.smtp_host || "ns1.sslsecure.co.in",
+          port: parseInt(siteSettings.smtp_port || "465", 10),
+          secure: (siteSettings.smtp_secure ?? "true") !== "false",
+          from: siteSettings.smtp_from || siteSettings.smtp_user || "info@shylendraelectronics.in",
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSmtpTestResult({
+          success: true,
+          message: `✓ Test email delivered successfully to ${smtpTestEmail}! Please check the inbox and spam folder.`,
+        });
+      } else {
+        setSmtpTestResult({
+          success: false,
+          message: `✕ ${data.error || "Failed to send test email."}`,
+        });
+      }
+    } catch (err: any) {
+      setSmtpTestResult({
+        success: false,
+        message: `✕ Network error: ${err.message || String(err)}`,
+      });
+    } finally {
+      setSmtpTesting(false);
+    }
+  };
 
   const handleSyncCatalog = async () => {
     if (!confirm(`Sync ${staticCatalog.length} products from Industry Catalog to the database?`)) return;
@@ -1729,6 +1783,156 @@ function AdminPage() {
                   className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 text-xs"
                 />
               </div>
+            </div>
+
+            {/* SMTP EMAIL ENQUIRY SETTINGS & LIVE TESTING */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <Mail className="w-5 h-5 text-red-600" /> SMTP Email Enquiry Notifications
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Automatically route enquiries submitted anywhere on the website directly to your email inbox.
+                  </p>
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[11px] font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  Anti-Spam Formatted
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">SMTP Server / Host</label>
+                  <input
+                    type="text"
+                    value={siteSettings.smtp_host || "ns1.sslsecure.co.in"}
+                    onChange={(e) => setSiteSettings({ ...siteSettings, smtp_host: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900"
+                    placeholder="ns1.sslsecure.co.in"
+                  />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Configured: ns1.sslsecure.co.in</span>
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">SMTP Port</label>
+                  <select
+                    value={siteSettings.smtp_port || "465"}
+                    onChange={(e) => {
+                      const port = e.target.value;
+                      setSiteSettings({
+                        ...siteSettings,
+                        smtp_port: port,
+                        smtp_secure: port === "465" ? "true" : "false",
+                      });
+                    }}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900"
+                  >
+                    <option value="465">Port 465 (SSL / TLS)</option>
+                    <option value="587">Port 587 (StartTLS)</option>
+                  </select>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Recommended: 465 with SSL</span>
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">Notification Recipient (To)</label>
+                  <input
+                    type="email"
+                    value={siteSettings.smtp_to || "smithag302@gmail.com"}
+                    onChange={(e) => setSiteSettings({ ...siteSettings, smtp_to: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900"
+                    placeholder="smithag302@gmail.com"
+                  />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">All website enquiries are sent here</span>
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">SMTP Username / Mailbox</label>
+                  <input
+                    type="text"
+                    value={siteSettings.smtp_user || ""}
+                    onChange={(e) => setSiteSettings({ ...siteSettings, smtp_user: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900"
+                    placeholder="e.g. info@shylendraelectronics.in"
+                  />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Mailbox account username</span>
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">SMTP Password</label>
+                  <input
+                    type="password"
+                    value={siteSettings.smtp_pass || ""}
+                    onChange={(e) => setSiteSettings({ ...siteSettings, smtp_pass: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-mono"
+                    placeholder="••••••••••••"
+                  />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Mailbox password for authentication</span>
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">Sender Email (From)</label>
+                  <input
+                    type="email"
+                    value={siteSettings.smtp_from || "info@shylendraelectronics.in"}
+                    onChange={(e) => setSiteSettings({ ...siteSettings, smtp_from: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900"
+                    placeholder="info@shylendraelectronics.in"
+                  />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Must match domain or authorized mailbox</span>
+                </div>
+              </div>
+
+              {/* TEST SMTP DISPATCH SECTION */}
+              <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-semibold text-xs text-slate-800 flex items-center gap-1.5">
+                    <Send className="w-3.5 h-3.5 text-amber-600" /> Send Test Email
+                  </h4>
+                  <span className="text-[11px] text-slate-500">Verify SMTP delivery before saving</span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <input
+                    type="email"
+                    value={smtpTestEmail}
+                    onChange={(e) => setSmtpTestEmail(e.target.value)}
+                    placeholder="Target email (smithag302@gmail.com)"
+                    className="flex-1 p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    disabled={smtpTesting}
+                    onClick={handleSendTestEmail}
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-lg text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                  >
+                    {smtpTesting ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        Sending Test Email...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-3.5 h-3.5" />
+                        Send Test Email
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {smtpTestResult && (
+                  <div
+                    className={`p-3 rounded-lg text-xs font-medium border ${
+                      smtpTestResult.success
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        : "bg-red-50 border-red-200 text-red-800"
+                    }`}
+                  >
+                    {smtpTestResult.message}
+                  </div>
+                )}
+              </div>
 
               <div className="pt-2">
                 <button
@@ -1736,7 +1940,7 @@ function AdminPage() {
                   disabled={loading}
                   className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl shadow-md transition-all text-xs flex items-center gap-2"
                 >
-                  {loading ? "Saving Settings..." : "Save All Settings & Homepage Sections"}
+                  {loading ? "Saving Settings..." : "Save All Settings & SMTP Configuration"}
                 </button>
               </div>
             </div>

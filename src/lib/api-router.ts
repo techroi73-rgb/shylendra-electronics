@@ -3,6 +3,7 @@ import { getStorageFile, saveStorageFile, listStorageFiles, deleteStorageFile } 
 import bcrypt from "bcryptjs";
 import { fallbackProducts, fallbackBrands } from "./static-fallback";
 import { caseStudies } from "../data/caseStudies";
+import { sendEnquiryNotification, sendTestEmail, getSmtpConfig } from "./mailer";
 
 export async function handleApiRequest(request: Request): Promise<Response | null> {
   const url = new URL(request.url);
@@ -409,6 +410,13 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         office_address: "3rd Floor, 52, 9th Main Rd, Jaya Nagar 1st Block, Jayanagar 3rd Block, Jayanagar, Bengaluru, Karnataka 560011, India",
         working_hours: "Monday – Saturday: 9:00 AM – 6:30 PM",
         google_maps_url: "https://www.google.com/maps?q=3rd+Floor,+52,+9th+Main+Rd,+Jayanagar,+Bengaluru,+Karnataka+560011&output=embed",
+        smtp_host: "ns1.sslsecure.co.in",
+        smtp_port: "465",
+        smtp_secure: "true",
+        smtp_user: "",
+        smtp_pass: "",
+        smtp_from: "info@shylendraelectronics.in",
+        smtp_to: "smithag302@gmail.com",
       };
 
       try {
@@ -542,8 +550,76 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         console.warn("Database offline during contact save, returning success for client storage");
       }
 
+      // Automatically dispatch email notification via SMTP to smithag302@gmail.com
+      sendEnquiryNotification(inquiryRecord).catch((mailErr) => {
+        console.error("[SMTP Notification]", mailErr);
+      });
+
       return new Response(JSON.stringify({ success: true, inquiry: inquiryRecord }), {
         status: 201,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    // ----------------------------------------------------
+    // SMTP SETTINGS & TEST ENDPOINTS
+    // ----------------------------------------------------
+    if (pathname === "/api/admin/smtp" && request.method === "GET") {
+      const cfg = await getSmtpConfig();
+      return new Response(
+        JSON.stringify({
+          host: cfg.host,
+          port: cfg.port,
+          secure: cfg.secure,
+          user: cfg.user,
+          from: cfg.from,
+          to: cfg.to,
+          hasPassword: Boolean(cfg.pass),
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    if (pathname === "/api/admin/smtp" && request.method === "POST") {
+      const body = await request.json();
+      const updates = [
+        ["smtp_host", body.host || "ns1.sslsecure.co.in"],
+        ["smtp_port", String(body.port || 465)],
+        ["smtp_secure", String(body.secure !== false)],
+        ["smtp_user", body.user || ""],
+        ["smtp_from", body.from || body.user || "info@shylendraelectronics.in"],
+        ["smtp_to", body.to || "smithag302@gmail.com"],
+      ];
+
+      if (body.pass) {
+        updates.push(["smtp_pass", body.pass]);
+      }
+
+      for (const [key, value] of updates) {
+        try {
+          await query(
+            `INSERT INTO site_settings (key, value, updated_at)
+             VALUES ($1, $2, CURRENT_TIMESTAMP)
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
+            [key, value]
+          );
+        } catch (_err) {}
+      }
+
+      return new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname === "/api/admin/smtp/test" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const targetEmail = body.to || "smithag302@gmail.com";
+      const customConfig = body.config || (body.user ? body : undefined);
+
+      const result = await sendTestEmail(targetEmail, customConfig);
+      return new Response(JSON.stringify(result), {
+        status: result.success ? 200 : 400,
         headers: { "Content-Type": "application/json" },
       });
     }
