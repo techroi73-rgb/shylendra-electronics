@@ -14,10 +14,10 @@ import { SiteLayout } from "../components/layout/SiteLayout";
 import { PageHero } from "../components/PageHero";
 import { EnquiryModal } from "../components/EnquiryModal";
 import {
+  products,
   canonicalBrand,
   type Product,
 } from "../data/products";
-import { useProducts } from "../lib/use-catalog";
 
 type ProductsSearch = {
   brand?: string;
@@ -61,7 +61,6 @@ const BRANDS_LIST = ["All", "Chauvin Arnoux", "Doble", "Tietzsch"];
 
 function ProductsCatalogPage() {
   const searchParams = Route.useSearch();
-  const { products: liveProducts, brands: dynamicBrands } = useProducts();
   const [selectedBrand, setSelectedBrand] = useState<string>(
     searchParams.brand || "All",
   );
@@ -91,7 +90,7 @@ function ProductsCatalogPage() {
   }, [searchParams.category]);
 
   const categoriesList = useMemo(() => {
-    const filteredByBrand = liveProducts.filter((p) => {
+    const filteredByBrand = products.filter((p) => {
       const cBrand = canonicalBrand(p.brand) || p.brand;
       return (
         selectedBrand === "All" ||
@@ -102,10 +101,10 @@ function ProductsCatalogPage() {
       Boolean,
     );
     return ["All", ...cats];
-  }, [liveProducts, selectedBrand]);
+  }, [selectedBrand]);
 
   const filteredProducts = useMemo(() => {
-    return liveProducts.filter((p) => {
+    return products.filter((p) => {
       const cBrand = canonicalBrand(p.brand) || p.brand;
       if (
         selectedBrand !== "All" &&
@@ -129,7 +128,7 @@ function ProductsCatalogPage() {
 
       return true;
     });
-  }, [liveProducts, selectedBrand, selectedCategory, searchQuery]);
+  }, [selectedBrand, selectedCategory, searchQuery]);
 
   return (
     <SiteLayout>
@@ -183,7 +182,7 @@ function ProductsCatalogPage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
               Brand:
             </span>
-            {dynamicBrands.map((b) => {
+            {BRANDS_LIST.map((b) => {
               const isSelected =
                 selectedBrand.toLowerCase() === b.toLowerCase();
               return (

@@ -12,8 +12,7 @@ import {
 import { toast } from "sonner";
 import { SiteLayout } from "../components/layout/SiteLayout";
 import { PageHero } from "../components/PageHero";
-import { canonicalBrand, brandSlug } from "../data/products";
-import { useProducts, useBrands } from "../lib/use-catalog";
+import { products, canonicalBrand, brandSlug } from "../data/products";
 
 export const Route = createFileRoute("/brands")({
   head: () => ({
@@ -98,8 +97,16 @@ const BRAND_META: Brand[] = [
 function BrandsPage() {
   const [active, setActive] = useState<any | null>(null);
   const [enquireBrand, setEnquireBrand] = useState<any | null>(null);
-  const { brands: liveBrands } = useBrands();
-  const { products: liveProducts } = useProducts();
+  const [liveBrands, setLiveBrands] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch("/api/brands")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) setLiveBrands(data);
+      })
+      .catch((err) => console.error(err));
+  }, []);
 
   const displayBrands = useMemo(() => {
     if (liveBrands.length > 0) {
@@ -129,16 +136,15 @@ function BrandsPage() {
 
   const brandProductCounts = useMemo(() => {
     const map = new Map<string, number>();
-    for (const p of liveProducts) {
-      const c = canonicalBrand(p.brand) || p.brand;
+    for (const p of products) {
+      const c = canonicalBrand(p.brand);
       if (!c) continue;
       const bSlug = brandSlug(c);
       map.set(bSlug, (map.get(bSlug) || 0) + 1);
       map.set(c, (map.get(c) || 0) + 1);
-      map.set(c.toLowerCase(), (map.get(c.toLowerCase()) || 0) + 1);
     }
     return map;
-  }, [liveProducts]);
+  }, []);
 
   return (
     <SiteLayout>
@@ -329,7 +335,6 @@ function BrandsPage() {
             setActive(null);
             setEnquireBrand(b);
           }}
-          products={liveProducts}
         />
       )}
 
@@ -343,17 +348,15 @@ function BrandsPage() {
 
 function BrandModal({
   brand,
-  products = [],
   onClose,
   onEnquire,
 }: {
   brand: Brand;
-  products?: any[];
   onClose: () => void;
   onEnquire: (b: Brand) => void;
 }) {
   const brandProducts = products.filter(
-    (p) => canonicalBrand(p.brand) === brand.name || p.brand?.toLowerCase() === brand.name?.toLowerCase(),
+    (p) => canonicalBrand(p.brand) === brand.name,
   );
 
   return (

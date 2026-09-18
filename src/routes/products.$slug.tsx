@@ -23,22 +23,23 @@ import {
   getFallbackDownloads,
   canonicalBrand,
 } from "../data/products";
-import { useProduct } from "../lib/use-catalog";
 
 export const Route = createFileRoute("/products/$slug")({
   loader: ({ params }) => {
     const product = getProductBySlug(params.slug);
-    return { initialProduct: product || null, slug: params.slug };
+    if (!product) throw notFound();
+    return { product };
   },
   head: ({ loaderData }) => {
-    const product = loaderData?.initialProduct;
-    if (!product) {
+    if (!loaderData || !loaderData.product) {
       return {
         meta: [
-          { title: "Product Details — Shylendra Electronics" },
+          { title: "Product Not Found — Shylendra Electronics" },
+          { name: "robots", content: "noindex" },
         ],
       };
     }
+    const { product } = loaderData;
     return {
       meta: [
         {
@@ -76,53 +77,38 @@ export const Route = createFileRoute("/products/$slug")({
       </div>
     </SiteLayout>
   ),
+  notFoundComponent: () => (
+    <SiteLayout>
+      <div className="container-page py-24 text-center">
+        <h1 className="font-display text-2xl font-bold text-navy-deep">
+          Product Not Found
+        </h1>
+        <p className="mt-2 text-sm text-slate-500">
+          The instrument you requested could not be located in our catalog.
+        </p>
+        <div className="mt-6 flex justify-center gap-3">
+          <Link
+            to="/products"
+            className="rounded-xl bg-[#061A30] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#E82027] transition"
+          >
+            Browse Products
+          </Link>
+          <Link
+            to="/brands"
+            className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+          >
+            View Brands
+          </Link>
+        </div>
+      </div>
+    </SiteLayout>
+  ),
   component: ProductDetailPage,
 });
 
 function ProductDetailPage() {
-  const { initialProduct, slug } = Route.useLoaderData();
-  const { product, loading } = useProduct(slug, initialProduct);
+  const { product } = Route.useLoaderData();
   const [modalOpen, setModalOpen] = useState(false);
-
-  if (loading && !product) {
-    return (
-      <SiteLayout>
-        <div className="container-page py-24 text-center">
-          <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-[#061A30] border-r-transparent align-[-0.125em]" />
-          <p className="mt-4 text-sm text-slate-500">Loading instrument details...</p>
-        </div>
-      </SiteLayout>
-    );
-  }
-
-  if (!product) {
-    return (
-      <SiteLayout>
-        <div className="container-page py-24 text-center">
-          <h1 className="font-display text-2xl font-bold text-navy-deep">
-            Product Not Found
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">
-            The instrument you requested could not be located in our catalog.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              to="/products"
-              className="rounded-xl bg-[#061A30] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#E82027] transition"
-            >
-              Browse Products
-            </Link>
-            <Link
-              to="/brands"
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
-            >
-              View Brands
-            </Link>
-          </div>
-        </div>
-      </SiteLayout>
-    );
-  }
 
   const features = getFallbackFeatures(product);
   const specs = getFallbackSpecs(product);

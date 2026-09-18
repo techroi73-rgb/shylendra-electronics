@@ -49,29 +49,14 @@ export function Navbar() {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
 
-    const loadLogo = () => {
-      try {
-        const local = JSON.parse(localStorage.getItem("admin_site_settings") || "{}");
-        if (local && local.site_logo) setLogo(local.site_logo);
-      } catch {}
+    fetch("/api/settings")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.site_logo) setLogo(data.site_logo);
+      })
+      .catch(() => {});
 
-      fetch("/api/settings")
-        .then((r) => r.json())
-        .then((data) => {
-          if (data && data.site_logo) setLogo(data.site_logo);
-        })
-        .catch(() => {});
-    };
-
-    loadLogo();
-    window.addEventListener("storage", loadLogo);
-    window.addEventListener("shylendra_settings_changed", loadLogo);
-
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("storage", loadLogo);
-      window.removeEventListener("shylendra_settings_changed", loadLogo);
-    };
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
