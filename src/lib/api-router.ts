@@ -1,6 +1,8 @@
 import { query } from "./db";
 import { getStorageFile, saveStorageFile, listStorageFiles, deleteStorageFile } from "./storage";
 import bcrypt from "bcryptjs";
+import { fallbackProducts, fallbackBrands } from "./static-fallback";
+import { caseStudies } from "../data/caseStudies";
 
 export async function handleApiRequest(request: Request): Promise<Response | null> {
   const url = new URL(request.url);
@@ -173,24 +175,45 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       }
 
       sql += " ORDER BY created_at DESC";
-      const res = await query(sql, params);
-      return new Response(JSON.stringify(res.rows), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      try {
+        const res = await query(sql, params);
+        return new Response(JSON.stringify(res.rows), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      } catch (_err) {
+        let fallback = [...fallbackProducts];
+        if (category) fallback = fallback.filter((p) => p.category === category);
+        if (brand) fallback = fallback.filter((p) => p.brand === brand);
+        if (featured === "true") fallback = fallback.filter((p) => p.featured);
+        return new Response(JSON.stringify(fallback), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
     }
 
     if (pathname.startsWith("/api/products/") && request.method === "GET") {
       const slug = pathname.replace("/api/products/", "");
-      const res = await query("SELECT * FROM products WHERE slug = $1 OR id = $1", [slug]);
-      if (res.rows.length === 0) {
-        return new Response(JSON.stringify({ error: "Product not found" }), {
-          status: 404,
+      try {
+        const res = await query("SELECT * FROM products WHERE slug = $1 OR id = $1", [slug]);
+        if (res.rows.length > 0) {
+          return new Response(JSON.stringify(res.rows[0]), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      } catch (_err) {}
+
+      const item = fallbackProducts.find((p) => p.slug === slug || p.id === slug);
+      if (item) {
+        return new Response(JSON.stringify(item), {
+          status: 200,
           headers: { "Content-Type": "application/json" },
         });
       }
-      return new Response(JSON.stringify(res.rows[0]), {
-        status: 200,
+      return new Response(JSON.stringify({ error: "Product not found" }), {
+        status: 404,
         headers: { "Content-Type": "application/json" },
       });
     }
@@ -258,7 +281,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
           headers: { "Content-Type": "application/json" },
         });
       } catch (_err) {
-        return new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } });
+        return new Response(JSON.stringify(caseStudies), { status: 200, headers: { "Content-Type": "application/json" } });
       }
     }
 
@@ -266,16 +289,22 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       const slug = pathname.replace("/api/projects/", "");
       try {
         const res = await query("SELECT * FROM projects WHERE slug = $1 OR id = $1", [slug]);
-        if (res.rows.length === 0) {
-          return new Response(JSON.stringify({ error: "Project not found" }), { status: 404 });
+        if (res.rows.length > 0) {
+          return new Response(JSON.stringify(res.rows[0]), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
         }
-        return new Response(JSON.stringify(res.rows[0]), {
+      } catch (_err) {}
+
+      const found = caseStudies.find((c) => c.slug === slug);
+      if (found) {
+        return new Response(JSON.stringify(found), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });
-      } catch (_err) {
-        return new Response(JSON.stringify({ error: "Project not found" }), { status: 404 });
       }
+      return new Response(JSON.stringify({ error: "Project not found" }), { status: 404 });
     }
 
     if (pathname === "/api/projects" && request.method === "POST") {
@@ -327,7 +356,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         const res = await query("SELECT * FROM brands ORDER BY name ASC");
         return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
       } catch (_err) {
-        return new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } });
+        return new Response(JSON.stringify(fallbackBrands), { status: 200, headers: { "Content-Type": "application/json" } });
       }
     }
 

@@ -1,51 +1,47 @@
-import { createFileRoute, Link } from"@tanstack/react-router";
-import { useMemo, useState } from"react";
-import { ArrowRight, Filter } from"lucide-react";
-import { SiteLayout } from"../components/layout/SiteLayout";
-import { PageHero } from"../components/PageHero";
-import {
- caseStudies,
- industries,
- serviceTypes,
- productCategories,
-} from"../data/caseStudies";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { ArrowRight, Filter } from "lucide-react";
+import { SiteLayout } from "../components/layout/SiteLayout";
+import { PageHero } from "../components/PageHero";
+import { useProjects } from "../lib/use-catalog";
 
 export const Route = createFileRoute("/projects")({
- head: () => ({
- meta: [
- { title:"Projects & Case Studies — Shylendra Electronics" },
- {
- name:"description",
- content:
-"Case studies across power, railways, laboratories, refineries and industrial maintenance sectors delivered by Shylendra Electronics.",
- },
- { property:"og:title", content:"Projects & Case Studies — Shylendra Electronics" },
- {
- property:"og:description",
- content:
-"Solutions delivered across power, railways, laboratories, refineries and industrial maintenance sectors.",
- },
- ],
- links: [{ rel:"canonical", href:"/projects" }],
- }),
- component: ProjectsPage,
+  head: () => ({
+    meta: [
+      { title: "Projects & Case Studies — Shylendra Electronics" },
+      {
+        name: "description",
+        content:
+          "Case studies across power, railways, laboratories, refineries and industrial maintenance sectors delivered by Shylendra Electronics.",
+      },
+      { property: "og:title", content: "Projects & Case Studies — Shylendra Electronics" },
+      {
+        property: "og:description",
+        content:
+          "Solutions delivered across power, railways, laboratories, refineries and industrial maintenance sectors.",
+      },
+    ],
+    links: [{ rel: "canonical", href: "/projects" }],
+  }),
+  component: ProjectsPage,
 });
 
-const ALL ="All";
+const ALL = "All";
 
 function ProjectsPage() {
- const [industry, setIndustry] = useState<string>(ALL);
- const [service, setService] = useState<string>(ALL);
- const [category, setCategory] = useState<string>(ALL);
+  const { projects: caseStudies, industries, serviceTypes, productCategories } = useProjects();
+  const [industry, setIndustry] = useState<string>(ALL);
+  const [service, setService] = useState<string>(ALL);
+  const [category, setCategory] = useState<string>(ALL);
 
- const filtered = useMemo(() => {
- return caseStudies.filter(
- (c) =>
- (industry === ALL || c.industry === industry) &&
- (service === ALL || c.serviceType === service) &&
- (category === ALL || c.productCategory === category),
- );
- }, [industry, service, category]);
+  const filtered = useMemo(() => {
+    return caseStudies.filter(
+      (c) =>
+        (industry === ALL || c.industry === industry) &&
+        (service === ALL || c.serviceType === service) &&
+        (category === ALL || c.productCategory === category),
+    );
+  }, [caseStudies, industry, service, category]);
 
  return (
  <SiteLayout>

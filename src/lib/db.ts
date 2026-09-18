@@ -26,7 +26,7 @@ function createPool(): Pool {
         connectionTimeoutMillis: 10000,
       }
     : {
-        host: process.env.DB_HOST || process.env.PGHOST || "127.0.0.1",
+        host: process.env.DB_HOST || process.env.PGHOST || "168.119.64.101",
         port: parseInt(process.env.DB_PORT || process.env.PGPORT || "5432", 10),
         database: process.env.DB_NAME || process.env.PGDATABASE || "shyle879",
         user: process.env.DB_USER || process.env.PGUSER || "shyle879",
@@ -37,7 +37,7 @@ function createPool(): Pool {
         ssl: sslEnabled ? { rejectUnauthorized: false } : false,
         max: parseInt(process.env.DB_POOL_MAX || "20", 10),
         idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 10000,
+        connectionTimeoutMillis: 6000,
       };
 
   const pool = new Pool(poolConfig);

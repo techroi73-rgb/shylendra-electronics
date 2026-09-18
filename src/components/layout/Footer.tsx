@@ -6,14 +6,42 @@ import { useEffect, useState } from "react";
 
 export function Footer() {
   const [logo, setLogo] = useState<string>(logoUrl);
+  const [settings, setSettings] = useState<any>({
+    office_address: "3rd Floor, 52, 9th Main Rd, Jaya Nagar 1st Block, Jayanagar 3rd Block, Jayanagar, Bengaluru, Karnataka 560011, India",
+    whatsapp_number: "+91 98451 86114",
+    landline_phone: "+91-80-26633195",
+    contact_phone: "+91 98451 86114",
+    contact_email: "info@shylendraelectronics.in",
+  });
 
-  useEffect(() => {
+  const loadSettings = () => {
+    try {
+      const local = JSON.parse(localStorage.getItem("admin_site_settings") || "{}");
+      if (local && typeof local === "object") {
+        setSettings((prev: any) => ({ ...prev, ...local }));
+        if (local.site_logo) setLogo(local.site_logo);
+      }
+    } catch {}
+
     fetch("/api/settings")
       .then((r) => r.json())
       .then((data) => {
-        if (data && data.site_logo) setLogo(data.site_logo);
+        if (data && typeof data === "object") {
+          setSettings((prev: any) => ({ ...prev, ...data }));
+          if (data.site_logo) setLogo(data.site_logo);
+        }
       })
       .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadSettings();
+    window.addEventListener("storage", loadSettings);
+    window.addEventListener("shylendra_settings_changed", loadSettings);
+    return () => {
+      window.removeEventListener("storage", loadSettings);
+      window.removeEventListener("shylendra_settings_changed", loadSettings);
+    };
   }, []);
 
   return (
@@ -93,28 +121,36 @@ export function Footer() {
           <div className="flex flex-col gap-2">
             <div className="flex items-start gap-2 max-w-xl">
               <MapPin className="h-4 w-4 shrink-0 text-[#F1A80A] mt-0.5" />
-              <span>3rd Floor, 52, 9th Main Rd, Jaya Nagar 1st Block, Jayanagar 3rd Block, Jayanagar, Bengaluru, Karnataka 560011, India</span>
+              <span>{settings.office_address || "3rd Floor, 52, 9th Main Rd, Jaya Nagar 1st Block, Jayanagar 3rd Block, Jayanagar, Bengaluru, Karnataka 560011, India"}</span>
             </div>
-            <a href="https://wa.me/919845186114" target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:text-white transition">
-              <MessageCircle className="h-4 w-4 shrink-0 text-[#25D366]" />
-              <span>WhatsApp: +91 98451 86114</span>
-            </a>
+            {settings.whatsapp_number && (
+              <a href={`https://wa.me/${settings.whatsapp_number.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:text-white transition">
+                <MessageCircle className="h-4 w-4 shrink-0 text-[#25D366]" />
+                <span>WhatsApp: {settings.whatsapp_number}</span>
+              </a>
+            )}
           </div>
 
           {/* Right: Landline, Mobile, Email */}
           <div className="flex flex-col gap-2 text-left md:text-right items-start md:items-end">
-            <a href="tel:+918026633195" className="flex items-center gap-2 hover:text-white transition">
-              <PhoneCall className="h-4 w-4 shrink-0 text-[#F1A80A]" />
-              <span>Landline: +91-80-26633195</span>
-            </a>
-            <a href="tel:+919845186114" className="flex items-center gap-2 hover:text-white transition">
-              <Phone className="h-4 w-4 shrink-0 text-[#F1A80A]" />
-              <span>Mobile: +91 98451 86114</span>
-            </a>
-            <a href="mailto:info@shylendraelectronics.in" className="flex items-center gap-2 hover:text-white transition">
-              <Mail className="h-4 w-4 shrink-0 text-[#F1A80A]" />
-              <span>info@shylendraelectronics.in</span>
-            </a>
+            {settings.landline_phone && (
+              <a href={`tel:${settings.landline_phone.replace(/[^0-9+]/g, "")}`} className="flex items-center gap-2 hover:text-white transition">
+                <PhoneCall className="h-4 w-4 shrink-0 text-[#F1A80A]" />
+                <span>Landline: {settings.landline_phone}</span>
+              </a>
+            )}
+            {settings.contact_phone && (
+              <a href={`tel:${settings.contact_phone.replace(/[^0-9+]/g, "")}`} className="flex items-center gap-2 hover:text-white transition">
+                <Phone className="h-4 w-4 shrink-0 text-[#F1A80A]" />
+                <span>Mobile: {settings.contact_phone}</span>
+              </a>
+            )}
+            {settings.contact_email && (
+              <a href={`mailto:${settings.contact_email}`} className="flex items-center gap-2 hover:text-white transition">
+                <Mail className="h-4 w-4 shrink-0 text-[#F1A80A]" />
+                <span>{settings.contact_email}</span>
+              </a>
+            )}
           </div>
         </div>
       </div>
