@@ -46,7 +46,51 @@ function formatTelUrl(phone: string): string {
   return `tel:${clean}`;
 }
 
-import { products as staticCatalog } from "../data/products";
+import { products as staticCatalog, INDUSTRY_HIERARCHY } from "../data/products";
+
+const DEFAULT_FALLBACK_BRANDS = [
+  {
+    id: "chauvin-arnoux",
+    slug: "chauvin-arnoux",
+    name: "Chauvin Arnoux",
+    logo: "/assets/brands/chauvin-arnoux-new.png",
+    country: "France",
+    description: "Designs, manufactures and commercializes a broad offering of portable and laboratory measuring instruments for the electrical and electronics sectors and for measuring physical quantities.",
+    website: "https://www.chauvin-arnoux.com",
+    featured: true
+  },
+  {
+    id: "doble",
+    slug: "doble",
+    name: "Doble",
+    logo: "/assets/brands/doble.svg",
+    country: "USA",
+    description: "The world's most trusted brand in electrical diagnostics - equipping power system operators with the tools, knowledge and insights to meet tomorrow's demands.",
+    website: "https://www.doble.com",
+    featured: true
+  },
+  {
+    id: "tietzsch",
+    slug: "tietzsch",
+    name: "Tietzsch",
+    logo: "/assets/brands/tietzsch-logo.png",
+    country: "Germany",
+    description: "Voltage testers and testing devices - trust in safety, 60+ years of experience and quality, including Ex-proof devices.",
+    website: "https://www.tietzsch.de",
+    featured: true
+  }
+];
+
+const DEFAULT_FALLBACK_SETTINGS: Record<string, string> = {
+  company_name: "Shylendra Electronics",
+  contact_email: "info@shylendraelectronics.in",
+  contact_phone: "+91 98451 86114",
+  landline_number: "+91-80-26633195",
+  whatsapp_number: "+91 98451 86114",
+  office_address: "3rd Floor, 52, 9th Main Rd, Jaya Nagar 1st Block, Jayanagar 3rd Block, Jayanagar, Bengaluru, Karnataka 560011, India",
+  working_hours: "Monday – Saturday: 9:00 AM – 6:30 PM",
+  google_maps_url: "https://www.google.com/maps?q=3rd+Floor,+52,+9th+Main+Rd,+Jayanagar,+Bengaluru,+Karnataka+560011&output=embed",
+};
 
 export const Route = createFileRoute("/admin")({
   component: AdminPage,
@@ -148,24 +192,57 @@ function AdminPage() {
     setLoading(true);
     try {
       const [prodRes, brandRes, indRes, setRes, inqRes, appRes, storeRes] = await Promise.all([
-        fetch("/api/products").then((r) => r.json()),
-        fetch("/api/brands").then((r) => r.json()),
-        fetch("/api/industries").then((r) => r.json()),
-        fetch("/api/settings").then((r) => r.json()),
-        fetch("/api/admin/inquiries").then((r) => r.json()),
-        fetch("/api/admin/applications").then((r) => r.json()),
-        fetch("/api/storage/list?bucket=media").then((r) => r.json()),
+        fetch("/api/products").then((r) => r.json()).catch(() => null),
+        fetch("/api/brands").then((r) => r.json()).catch(() => null),
+        fetch("/api/industries").then((r) => r.json()).catch(() => null),
+        fetch("/api/settings").then((r) => r.json()).catch(() => null),
+        fetch("/api/admin/inquiries").then((r) => r.json()).catch(() => null),
+        fetch("/api/admin/applications").then((r) => r.json()).catch(() => null),
+        fetch("/api/storage/list?bucket=media").then((r) => r.json()).catch(() => null),
       ]);
 
-      if (Array.isArray(prodRes)) setProducts(prodRes);
-      if (Array.isArray(brandRes)) setBrands(brandRes);
-      if (Array.isArray(indRes)) setIndustriesList(indRes);
-      if (setRes && typeof setRes === "object") setSiteSettings(setRes);
+      if (Array.isArray(prodRes) && prodRes.length > 0) {
+        setProducts(prodRes);
+      } else {
+        // Fallback: use all products from static catalog
+        setProducts(staticCatalog);
+      }
+
+      if (Array.isArray(brandRes) && brandRes.length > 0) {
+        setBrands(brandRes);
+      } else {
+        setBrands(DEFAULT_FALLBACK_BRANDS);
+      }
+
+      if (Array.isArray(indRes) && indRes.length > 0) {
+        setIndustriesList(indRes);
+      } else {
+        setIndustriesList(INDUSTRY_HIERARCHY.map((ind) => ({
+          id: ind.id,
+          slug: ind.id,
+          name: ind.name,
+          tagline: ind.description,
+          description: ind.description,
+          banner_image: "",
+          icon_name: "Zap",
+          applications: (ind.subcategories || []).map((s) => s.name)
+        })));
+      }
+
+      if (setRes && typeof setRes === "object" && Object.keys(setRes).length > 0 && !setRes.error) {
+        setSiteSettings(setRes);
+      } else {
+        setSiteSettings(DEFAULT_FALLBACK_SETTINGS);
+      }
+
       if (Array.isArray(inqRes)) setInquiries(inqRes);
       if (Array.isArray(appRes)) setApplications(appRes);
       if (storeRes && storeRes.files) setStorageFiles(storeRes.files);
     } catch (err) {
-      console.error("Error fetching data:", err);
+      console.error("Error fetching data, using defaults:", err);
+      setProducts(staticCatalog);
+      setBrands(DEFAULT_FALLBACK_BRANDS);
+      setSiteSettings(DEFAULT_FALLBACK_SETTINGS);
     } finally {
       setLoading(false);
     }
