@@ -1,6 +1,15 @@
 import { query } from "./db";
 import { getStorageFile, saveStorageFile, listStorageFiles, deleteStorageFile } from "./storage";
 import bcrypt from "bcryptjs";
+import {
+  fallbackProducts,
+  fallbackBrands,
+  fallbackInquiries,
+  fallbackApplications,
+  fallbackJobOpenings,
+  isDbError,
+} from "./static-fallback";
+
 
 export async function handleApiRequest(request: Request): Promise<Response | null> {
   const url = new URL(request.url);
@@ -128,40 +137,35 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       const powerSectorCategory = url.searchParams.get("power_sector_category") || url.searchParams.get("powerSectorCategory");
       const railwayCategory = url.searchParams.get("railway_category") || url.searchParams.get("railwayCategory");
 
-      let sql = "SELECT * FROM products WHERE 1=1";
-      const params: any[] = [];
-
-      if (category) {
-        params.push(category);
-        sql += ` AND category = $${params.length}`;
+      let rows: any[];
+      try {
+        let sql = "SELECT * FROM products WHERE 1=1";
+        const params: any[] = [];
+        if (category) { params.push(category); sql += ` AND category = $${params.length}`; }
+        if (brand) { params.push(brand); sql += ` AND brand = $${params.length}`; }
+        if (industry) { params.push(industry); sql += ` AND $${params.length} = ANY(industries)`; }
+        if (powerSectorCategory) { params.push(powerSectorCategory); sql += ` AND power_sector_category = $${params.length}`; }
+        if (railwayCategory) { params.push(railwayCategory); sql += ` AND railway_category = $${params.length}`; }
+        if (featured === "true") { sql += " AND featured = true"; }
+        sql += " ORDER BY created_at DESC";
+        const res = await query(sql, params);
+        rows = res.rows;
+      } catch (dbErr: any) {
+        if (!isDbError(dbErr)) throw dbErr;
+        // DB unavailable — filter static fallback data
+        rows = fallbackProducts.filter(p => {
+          if (category && p.category !== category) return false;
+          if (brand && p.brand !== brand) return false;
+          if (industry && !p.industries?.includes(industry)) return false;
+          if (powerSectorCategory && p.power_sector_category !== powerSectorCategory) return false;
+          if (railwayCategory && p.railway_category !== railwayCategory) return false;
+          if (featured === "true" && !p.featured) return false;
+          return true;
+        });
       }
-      if (brand) {
-        params.push(brand);
-        sql += ` AND brand = $${params.length}`;
-      }
-      if (industry) {
-        params.push(industry);
-        sql += ` AND $${params.length} = ANY(industries)`;
-      }
-      if (powerSectorCategory) {
-        params.push(powerSectorCategory);
-        sql += ` AND power_sector_category = $${params.length}`;
-      }
-      if (railwayCategory) {
-        params.push(railwayCategory);
-        sql += ` AND railway_category = $${params.length}`;
-      }
-      if (featured === "true") {
-        sql += " AND featured = true";
-      }
-
-      sql += " ORDER BY created_at DESC";
-      const res = await query(sql, params);
-      return new Response(JSON.stringify(res.rows), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(JSON.stringify(rows), { status: 200, headers: { "Content-Type": "application/json" } });
     }
+
 
     if (pathname.startsWith("/api/products/") && request.method === "GET") {
       const slug = pathname.replace("/api/products/", "");
@@ -283,8 +287,13 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
     // BRANDS API
     // ----------------------------------------------------
     if (pathname === "/api/brands" && request.method === "GET") {
-      const res = await query("SELECT * FROM brands ORDER BY name ASC");
-      return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      try {
+        const res = await query("SELECT * FROM brands ORDER BY name ASC");
+        return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      } catch (dbErr: any) {
+        if (!isDbError(dbErr)) throw dbErr;
+        return new Response(JSON.stringify(fallbackBrands), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
     }
 
     if (pathname === "/api/brands" && request.method === "POST") {
@@ -429,8 +438,13 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
     }
 
     if (pathname === "/api/admin/inquiries" && request.method === "GET") {
-      const res = await query("SELECT * FROM contact_inquiries ORDER BY created_at DESC");
-      return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      try {
+        const res = await query("SELECT * FROM contact_inquiries ORDER BY created_at DESC");
+        return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      } catch (dbErr: any) {
+        if (!isDbError(dbErr)) throw dbErr;
+        return new Response(JSON.stringify(fallbackInquiries), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
     }
 
     if (pathname.startsWith("/api/admin/inquiries/") && request.method === "PATCH") {
@@ -450,8 +464,13 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
     // CAREERS & APPLICATIONS
     // ----------------------------------------------------
     if (pathname === "/api/careers" && request.method === "GET") {
-      const res = await query("SELECT * FROM job_openings ORDER BY created_at DESC");
-      return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      try {
+        const res = await query("SELECT * FROM job_openings ORDER BY created_at DESC");
+        return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      } catch (dbErr: any) {
+        if (!isDbError(dbErr)) throw dbErr;
+        return new Response(JSON.stringify(fallbackJobOpenings), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
     }
 
     if (pathname === "/api/careers/apply" && request.method === "POST") {
@@ -508,8 +527,13 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
     }
 
     if (pathname === "/api/admin/applications" && request.method === "GET") {
-      const res = await query("SELECT * FROM job_applications ORDER BY created_at DESC");
-      return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      try {
+        const res = await query("SELECT * FROM job_applications ORDER BY created_at DESC");
+        return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      } catch (dbErr: any) {
+        if (!isDbError(dbErr)) throw dbErr;
+        return new Response(JSON.stringify(fallbackApplications), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
     }
 
     if (pathname.startsWith("/api/admin/applications/") && request.method === "DELETE") {
