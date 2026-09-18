@@ -45,6 +45,14 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    if (env && typeof env === "object") {
+      for (const [key, value] of Object.entries(env as Record<string, unknown>)) {
+        if (typeof value === "string" && !process.env[key]) {
+          process.env[key] = value;
+        }
+      }
+    }
+
     try {
       const apiResponse = await handleApiRequest(request);
       if (apiResponse) {

@@ -6,44 +6,65 @@ declare global {
   var __pgPoolInstance: Pool | undefined;
 }
 
-function createPool(): Pool {
-  const connectionString =
-    process.env.DATABASE_URL ||
-    process.env.POSTGRES_URL ||
-    process.env.POSTGRESQL_URL;
+const REMOTE_DEFAULT_HOST = "168.119.64.101";
+const REMOTE_DEFAULT_PORT = 5432;
+const REMOTE_DEFAULT_DB = "shyle879";
+const REMOTE_DEFAULT_USER = "shyle879";
+const REMOTE_DEFAULT_PASS = "mhYwv0VQC8NF3ioX9ZJ5mBazV";
 
-  const sslEnabled =
-    process.env.DB_SSL === "true" ||
-    process.env.PGSSL === "true" ||
-    (connectionString ? connectionString.includes("sslmode=require") : false);
+export function resolveDbHost(): string {
+  const custom = (process.env.DB_HOST || process.env.PGHOST || "").trim();
+  if (!custom || custom === "127.0.0.1" || custom === "localhost") {
+    return REMOTE_DEFAULT_HOST;
+  }
+  return custom;
+}
+
+function resolveConnectionString(): string | undefined {
+  let url = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRESQL_URL;
+  if (!url) return undefined;
+  if (url.includes("@127.0.0.1:") || url.includes("@localhost:")) {
+    url = url.replace("@127.0.0.1:", `@${REMOTE_DEFAULT_HOST}:`).replace("@localhost:", `@${REMOTE_DEFAULT_HOST}:`);
+  }
+  return url;
+}
+
+function createPool(): Pool {
+  const connectionString = resolveConnectionString();
+  const host = resolveDbHost();
+  const isDirectRemote = host === REMOTE_DEFAULT_HOST || host === "127.0.0.1" || host === "localhost";
+
+  // 168.119.64.101 does not support SSL. Only enable SSL for external cloud databases (e.g. Supabase/Neon)
+  const sslEnabled = isDirectRemote
+    ? false
+    : (process.env.DB_SSL === "true" ||
+       process.env.PGSSL === "true" ||
+       (connectionString ? connectionString.includes("sslmode=require") : false));
 
   const poolConfig: PoolConfig = connectionString
     ? {
         connectionString,
         ssl: sslEnabled ? { rejectUnauthorized: false } : false,
-        max: parseInt(process.env.DB_POOL_MAX || "20", 10),
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 10000,
+        max: parseInt(process.env.DB_POOL_MAX || "10", 10),
+        idleTimeoutMillis: 10000,
+        connectionTimeoutMillis: 5000,
       }
     : {
-        host: process.env.DB_HOST || process.env.PGHOST || "168.119.64.101",
-        port: parseInt(process.env.DB_PORT || process.env.PGPORT || "5432", 10),
-        database: process.env.DB_NAME || process.env.PGDATABASE || "shyle879",
-        user: process.env.DB_USER || process.env.PGUSER || "shyle879",
-        password:
-          process.env.DB_PASSWORD ||
-          process.env.PGPASSWORD ||
-          "mhYwv0VQC8NF3ioX9ZJ5mBazV",
+        host,
+        port: parseInt(process.env.DB_PORT || process.env.PGPORT || String(REMOTE_DEFAULT_PORT), 10),
+        database: process.env.DB_NAME || process.env.PGDATABASE || REMOTE_DEFAULT_DB,
+        user: process.env.DB_USER || process.env.PGUSER || REMOTE_DEFAULT_USER,
+        password: process.env.DB_PASSWORD || process.env.PGPASSWORD || REMOTE_DEFAULT_PASS,
         ssl: sslEnabled ? { rejectUnauthorized: false } : false,
-        max: parseInt(process.env.DB_POOL_MAX || "20", 10),
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 6000,
+        max: parseInt(process.env.DB_POOL_MAX || "10", 10),
+        idleTimeoutMillis: 10000,
+        connectionTimeoutMillis: 5000,
       };
 
   const pool = new Pool(poolConfig);
 
   pool.on("error", (err) => {
-    console.error("Unexpected error on idle PostgreSQL client:", err);
+    console.error("Unexpected error on idle PostgreSQL client:", err.message);
   });
 
   return pool;
@@ -76,6 +97,7 @@ export async function testDatabaseConnection(): Promise<{
   database?: string;
   serverTime?: string;
   version?: string;
+  host?: string;
   error?: string;
 }> {
   try {
@@ -90,13 +112,14 @@ export async function testDatabaseConnection(): Promise<{
         database: row.database,
         serverTime: row.server_time,
         version: row.version,
+        host: resolveDbHost(),
       };
     } finally {
       client.release();
     }
   } catch (err: any) {
     console.error("PostgreSQL connection check failed:", err.message);
-    return { success: false, error: err.message };
+    return { success: false, host: resolveDbHost(), error: err.message };
   }
 }
 

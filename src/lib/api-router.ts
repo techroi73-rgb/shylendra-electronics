@@ -1,4 +1,4 @@
-import { query } from "./db";
+import { query, testDatabaseConnection, resolveDbHost } from "./db";
 import { getStorageFile, saveStorageFile, listStorageFiles, deleteStorageFile } from "./storage";
 import bcrypt from "bcryptjs";
 import { fallbackProducts, fallbackBrands } from "./static-fallback";
@@ -14,6 +14,69 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
   }
 
   try {
+    // ----------------------------------------------------
+    // SYSTEM HEALTH & DATABASE DIAGNOSTICS
+    // ----------------------------------------------------
+    if (pathname === "/api/health" || pathname === "/api/admin/db-status") {
+      const startTime = Date.now();
+      try {
+        const check = await testDatabaseConnection();
+        if (!check.success) {
+          return new Response(
+            JSON.stringify({
+              status: "error",
+              connected: false,
+              host: check.host || resolveDbHost(),
+              error: check.error || "Failed to connect to PostgreSQL",
+              latencyMs: Date.now() - startTime,
+            }),
+            { status: 503, headers: { "Content-Type": "application/json" } }
+          );
+        }
+
+        const [prodCount, brandCount, inqCount, appCount, fileCount, settingCount] = await Promise.all([
+          query("SELECT count(*)::int as c FROM products").then((r) => r.rows[0]?.c ?? 0).catch(() => 0),
+          query("SELECT count(*)::int as c FROM brands").then((r) => r.rows[0]?.c ?? 0).catch(() => 0),
+          query("SELECT count(*)::int as c FROM contact_inquiries").then((r) => r.rows[0]?.c ?? 0).catch(() => 0),
+          query("SELECT count(*)::int as c FROM job_applications").then((r) => r.rows[0]?.c ?? 0).catch(() => 0),
+          query("SELECT count(*)::int as c FROM storage_files").then((r) => r.rows[0]?.c ?? 0).catch(() => 0),
+          query("SELECT count(*)::int as c FROM site_settings").then((r) => r.rows[0]?.c ?? 0).catch(() => 0),
+        ]);
+
+        return new Response(
+          JSON.stringify({
+            status: "healthy",
+            connected: true,
+            host: check.host || resolveDbHost(),
+            database: check.database,
+            serverTime: check.serverTime,
+            version: check.version,
+            latencyMs: Date.now() - startTime,
+            counts: {
+              products: prodCount,
+              brands: brandCount,
+              inquiries: inqCount,
+              applications: appCount,
+              storageFiles: fileCount,
+              siteSettings: settingCount,
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      } catch (err: any) {
+        return new Response(
+          JSON.stringify({
+            status: "error",
+            connected: false,
+            host: resolveDbHost(),
+            error: err.message || "Database status check failed",
+            latencyMs: Date.now() - startTime,
+          }),
+          { status: 500, headers: { "Content-Type": "application/json" } }
+        );
+      }
+    }
+
     // ----------------------------------------------------
     // STORAGE ENDPOINTS
     // ----------------------------------------------------
@@ -85,11 +148,19 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
 
     if (pathname === "/api/storage/list" && request.method === "GET") {
       const bucket = url.searchParams.get("bucket") || "media";
-      const files = await listStorageFiles(bucket);
-      return new Response(JSON.stringify({ success: true, files }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      try {
+        const files = await listStorageFiles(bucket);
+        return new Response(JSON.stringify({ success: true, files }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      } catch (err: any) {
+        console.error("[Storage List Error]", err?.message);
+        return new Response(JSON.stringify({ success: true, files: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
     }
 
     if (pathname.startsWith("/api/storage/delete/") && request.method === "DELETE") {
@@ -398,6 +469,24 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
     }
 
     // ----------------------------------------------------
+    // INDUSTRIES API
+    // ----------------------------------------------------
+    if (pathname === "/api/industries" && request.method === "GET") {
+      try {
+        const res = await query("SELECT * FROM industries ORDER BY name ASC");
+        return new Response(JSON.stringify(res.rows), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      } catch (_err) {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    // ----------------------------------------------------
     // SITE SETTINGS API (Company Info, Contact, Map, Hours)
     // ----------------------------------------------------
     if (pathname === "/api/settings" && request.method === "GET") {
@@ -654,8 +743,13 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
     // CAREERS & APPLICATIONS
     // ----------------------------------------------------
     if (pathname === "/api/careers" && request.method === "GET") {
-      const res = await query("SELECT * FROM job_openings ORDER BY created_at DESC");
-      return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      try {
+        const res = await query("SELECT * FROM job_openings ORDER BY created_at DESC");
+        return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      } catch (err: any) {
+        console.error("[Careers API Error]", err?.message);
+        return new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
     }
 
     if (pathname === "/api/careers/apply" && request.method === "POST") {
@@ -712,8 +806,13 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
     }
 
     if (pathname === "/api/admin/applications" && request.method === "GET") {
-      const res = await query("SELECT * FROM job_applications ORDER BY created_at DESC");
-      return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      try {
+        const res = await query("SELECT * FROM job_applications ORDER BY created_at DESC");
+        return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+      } catch (err: any) {
+        console.error("[Applications API Error]", err?.message);
+        return new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
     }
 
     if (pathname.startsWith("/api/admin/applications/") && request.method === "DELETE") {

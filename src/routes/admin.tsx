@@ -122,6 +122,15 @@ function AdminPage() {
   const [applications, setApplications] = useState<any[]>([]);
   const [storageFiles, setStorageFiles] = useState<any[]>([]);
   const [selectedProductSection, setSelectedProductSection] = useState<string>("All");
+  const [dbStatus, setDbStatus] = useState<{
+    status?: string;
+    connected?: boolean;
+    host?: string;
+    database?: string;
+    latencyMs?: number;
+    counts?: any;
+    error?: string;
+  } | null>(null);
 
   // Modals & Form State
   const [loading, setLoading] = useState(false);
@@ -253,7 +262,7 @@ function AdminPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [prodRes, brandRes, indRes, setRes, inqRes, appRes, storeRes] = await Promise.all([
+      const [prodRes, brandRes, indRes, setRes, inqRes, appRes, storeRes, statusRes] = await Promise.all([
         fetch("/api/products").then((r) => r.json()).catch(() => null),
         fetch("/api/brands").then((r) => r.json()).catch(() => null),
         fetch("/api/industries").then((r) => r.json()).catch(() => null),
@@ -261,7 +270,12 @@ function AdminPage() {
         fetch("/api/admin/inquiries").then((r) => r.json()).catch(() => null),
         fetch("/api/admin/applications").then((r) => r.json()).catch(() => null),
         fetch("/api/storage/list?bucket=media").then((r) => r.json()).catch(() => null),
+        fetch("/api/admin/db-status").then((r) => r.json()).catch(() => null),
       ]);
+
+      if (statusRes && typeof statusRes === "object") {
+        setDbStatus(statusRes);
+      }
 
       // 1. Products: Combine server products, static catalog, and any local client edits
       let baseProducts: any[] = [];
@@ -629,9 +643,17 @@ function AdminPage() {
             </div>
             <div>
               <h2 className="font-bold text-slate-900 text-sm leading-tight">Shylendra Admin</h2>
-              <span className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-500"></span> System Online
-              </span>
+              {dbStatus?.connected ? (
+                <span className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  PostgreSQL Online ({dbStatus.latencyMs ? `${dbStatus.latencyMs}ms` : "Active"})
+                </span>
+              ) : (
+                <span className="text-[11px] text-amber-600 font-semibold flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                  {dbStatus ? "Connecting to DB..." : "System Online"}
+                </span>
+              )}
             </div>
           </div>
 
@@ -691,12 +713,24 @@ function AdminPage() {
             <h1 className="text-2xl font-bold text-slate-900 capitalize">{activeTab}</h1>
             <p className="text-xs text-slate-500">Content & Asset Management Portal</p>
           </div>
-          <button
-            onClick={fetchData}
-            className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg border border-slate-300 shadow-sm transition-colors flex items-center gap-2"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-slate-500" /> Refresh Data
-          </button>
+          <div className="flex items-center gap-3">
+            {dbStatus && (
+              <span className={`text-[11px] px-2.5 py-1 rounded-full border font-semibold flex items-center gap-1.5 ${
+                dbStatus.connected
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : "bg-red-50 text-red-700 border-red-200"
+              }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${dbStatus.connected ? "bg-emerald-500" : "bg-red-500"}`}></span>
+                {dbStatus.connected ? `DB: ${dbStatus.host || "168.119.64.101"}` : "DB Offline"}
+              </span>
+            )}
+            <button
+              onClick={fetchData}
+              className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg border border-slate-300 shadow-sm transition-colors flex items-center gap-2"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${loading ? "animate-spin" : ""}`} /> Refresh Data
+            </button>
+          </div>
         </header>
 
         {/* DASHBOARD TAB */}
