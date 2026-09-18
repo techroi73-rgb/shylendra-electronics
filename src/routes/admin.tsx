@@ -350,6 +350,7 @@ function AdminPage() {
         const filtered = localBrands.filter((b: any) => b.slug !== editingItem.slug && b.id !== editingItem.id);
         filtered.push(editingItem);
         localStorage.setItem("admin_brands_override", JSON.stringify(filtered));
+        window.dispatchEvent(new Event("shylendra_brands_changed"));
       } catch {}
 
       setModalOpen(false);
@@ -388,6 +389,13 @@ function AdminPage() {
       } catch (err) {
         console.error("Error saving case study:", err);
       }
+      try {
+        const localProjects = JSON.parse(localStorage.getItem("admin_projects_override") || "[]");
+        const filtered = localProjects.filter((p: any) => p.slug !== editingItem.slug && p.id !== editingItem.id);
+        filtered.push(editingItem);
+        localStorage.setItem("admin_projects_override", JSON.stringify(filtered));
+        window.dispatchEvent(new Event("shylendra_projects_changed"));
+      } catch {}
       setModalOpen(false);
       fetchData();
       setLoading(false);
@@ -428,6 +436,7 @@ function AdminPage() {
       const filtered = localProds.filter((p: any) => p.slug !== payload.slug && p.id !== payload.id);
       filtered.push(payload);
       localStorage.setItem("admin_products_override", JSON.stringify(filtered));
+      window.dispatchEvent(new Event("shylendra_products_changed"));
     } catch {}
 
     setModalOpen(false);
@@ -449,6 +458,7 @@ function AdminPage() {
     }
     try {
       localStorage.setItem("admin_site_settings", JSON.stringify(siteSettings));
+      window.dispatchEvent(new Event("shylendra_settings_changed"));
     } catch {}
     alert("Contact & Company Settings saved successfully!");
     fetchData();
@@ -812,6 +822,7 @@ function AdminPage() {
                                         const filtered = localProds.filter((item: any) => item.slug !== p.slug && item.id !== p.id);
                                         filtered.push({ slug: p.slug, id: p.id, _deleted: true });
                                         localStorage.setItem("admin_products_override", JSON.stringify(filtered));
+                                        window.dispatchEvent(new Event("shylendra_products_changed"));
                                       } catch {}
                                       fetchData();
                                     }

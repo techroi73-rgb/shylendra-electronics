@@ -1,61 +1,76 @@
-import { createFileRoute, Link, notFound } from"@tanstack/react-router";
-import { ArrowRight, CheckCircle2, Package, Wrench } from"lucide-react";
-import { SiteLayout } from"../components/layout/SiteLayout";
-import { PageHero } from"../components/PageHero";
-import { caseStudies } from"../data/caseStudies";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, CheckCircle2, Package, Wrench } from "lucide-react";
+import { SiteLayout } from "../components/layout/SiteLayout";
+import { PageHero } from "../components/PageHero";
+import { caseStudies } from "../data/caseStudies";
+import { useProject } from "../lib/use-catalog";
 
 export const Route = createFileRoute("/projects/$slug")({
- loader: ({ params }) => {
- const study = caseStudies.find((c) => c.slug === params.slug);
- if (!study) throw notFound();
- return { study };
- },
- head: ({ loaderData }) => {
- if (!loaderData) {
- return {
- meta: [
- { title:"Case Study Not Found — Shylendra Electronics" },
- { name:"robots", content:"noindex" },
- ],
- };
- }
- const { study } = loaderData;
- return {
- meta: [
- { title: `${study.title} — Case Study | Shylendra Electronics` },
- { name:"description", content: study.challenge.slice(0, 155) },
- { property:"og:title", content: `${study.title} — Case Study` },
- { property:"og:description", content: study.solution.slice(0, 155) },
- { property:"og:image", content: study.image },
- ],
- links: [{ rel:"canonical", href: `/projects/${study.slug}` }],
- };
- },
- errorComponent: () => (
- <SiteLayout>
- <div className="container-page py-24 text-center">
- <h1 className="font-display text-2xl font-bold">Unable to load case study</h1>
- <Link to="/projects" className="mt-4 inline-block text-primary hover:underline">
- Back to Projects
- </Link>
- </div>
- </SiteLayout>
- ),
- notFoundComponent: () => (
- <SiteLayout>
- <div className="container-page py-24 text-center">
- <h1 className="font-display text-2xl font-bold">Case study not found</h1>
- <Link to="/projects" className="mt-4 inline-block text-primary hover:underline">
- Back to Projects
- </Link>
- </div>
- </SiteLayout>
- ),
- component: CaseStudyDetail,
+  loader: ({ params }) => {
+    const study = caseStudies.find((c) => c.slug === params.slug);
+    return { initialStudy: study || null, slug: params.slug };
+  },
+  head: ({ loaderData }) => {
+    const study = loaderData?.initialStudy;
+    if (!study) {
+      return {
+        meta: [
+          { title: "Case Study Details — Shylendra Electronics" },
+        ],
+      };
+    }
+    return {
+      meta: [
+        { title: `${study.title} — Case Study | Shylendra Electronics` },
+        { name: "description", content: study.challenge.slice(0, 155) },
+        { property: "og:title", content: `${study.title} — Case Study` },
+        { property: "og:description", content: study.solution.slice(0, 155) },
+        { property: "og:image", content: study.image },
+      ],
+      links: [{ rel: "canonical", href: `/projects/${study.slug}` }],
+    };
+  },
+  errorComponent: () => (
+    <SiteLayout>
+      <div className="container-page py-24 text-center">
+        <h1 className="font-display text-2xl font-bold">Unable to load case study</h1>
+        <Link to="/projects" className="mt-4 inline-block text-primary hover:underline">
+          Back to Projects
+        </Link>
+      </div>
+    </SiteLayout>
+  ),
+  component: CaseStudyDetail,
 });
 
 function CaseStudyDetail() {
- const { study } = Route.useLoaderData();
+  const { initialStudy, slug } = Route.useLoaderData();
+  const { study, loading } = useProject(slug, initialStudy);
+
+  if (loading && !study) {
+    return (
+      <SiteLayout>
+        <div className="container-page py-24 text-center">
+          <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-[#061A30] border-r-transparent align-[-0.125em]" />
+          <p className="mt-4 text-sm text-slate-500">Loading project details...</p>
+        </div>
+      </SiteLayout>
+    );
+  }
+
+  if (!study) {
+    return (
+      <SiteLayout>
+        <div className="container-page py-24 text-center">
+          <h1 className="font-display text-2xl font-bold">Case study not found</h1>
+          <p className="mt-2 text-sm text-slate-500">The project you are looking for does not exist.</p>
+          <Link to="/projects" className="mt-6 inline-block rounded-xl bg-[#061A30] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#E82027] transition">
+            Back to Projects
+          </Link>
+        </div>
+      </SiteLayout>
+    );
+  }
 
  return (
  <SiteLayout>
