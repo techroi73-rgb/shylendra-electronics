@@ -32,7 +32,7 @@ function PowerSectorPage() {
         bgImage={heroPowerSector}
         eyebrow="Industry Sector"
         title="Power Sector Testing & Measurement Solutions"
-        description="Relay test kits, insulation testers, power quality analysers and electrical test equipment for generation, transmission and distribution."
+        description="Relay test kits, insulation testers, power quality analysers and electrical test equipment in generation, transmission and distribution."
         crumbs={[
           { label: "Home", to: "/" },
           { label: "Industries", to: "/industries" },

@@ -222,7 +222,7 @@ function CareersPage() {
  </p>
  </div>
 
- <div className="mx-auto mt-12 grid w-full grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+ <div className="mx-auto mt-8 sm:mt-12 grid max-w-6xl grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
  <ProcessStep n={1} icon={ClipboardList} title="Submit Application" desc="Fill the form and attach your CV." />
  <ProcessStep n={2} icon={FileText} title="Profile Review" desc="Our HR team reviews your profile." />
  <ProcessStep n={3} icon={MessageSquare} title="Technical Discussion" desc="Interview with the engineering team." />
@@ -281,30 +281,32 @@ function TrustItem({
 }
 
 function ProcessStep({
- n,
- icon: Icon,
- title,
- desc,
+  n,
+  icon: Icon,
+  title,
+  desc,
 }: {
- n: number;
- icon: React.ComponentType<{ className?: string }>;
- title: string;
- desc: string;
+  n: number;
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  desc: string;
 }) {
- return (
- <div className="relative flex flex-col items-center rounded-2xl border border-[#DFE6EF] bg-white p-6 text-center shadow-sm">
- <div className="relative mb-4">
- <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#062653] text-white">
- <Icon className="h-6 w-6" />
- </span>
- <span className="absolute -right-2 -top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#E82027] text-xs font-bold text-white shadow">
- {n}
- </span>
- </div>
- <h3 className="font-display text-base font-bold text-[#062653]">{title}</h3>
- <p className="mt-1.5 text-sm leading-relaxed text-[#526074]">{desc}</p>
- </div>
- );
+  return (
+    <div className="relative flex flex-col items-center justify-between rounded-xl sm:rounded-2xl border border-[#DFE6EF] bg-white p-3.5 xs:p-4 sm:p-6 text-center shadow-xs sm:shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+      <div className="relative mb-2.5 sm:mb-4">
+        <span className="inline-flex h-11 w-11 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-[#062653] text-white shadow-xs">
+          <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+        </span>
+        <span className="absolute -right-1.5 -top-1.5 sm:-right-2 sm:-top-2 inline-flex h-5 w-5 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-[#E82027] text-[10px] sm:text-xs font-bold text-white shadow">
+          {n}
+        </span>
+      </div>
+      <div>
+        <h3 className="font-display text-xs xs:text-sm sm:text-base font-bold text-[#062653] leading-snug">{title}</h3>
+        <p className="mt-1 sm:mt-1.5 text-[10.5px] xs:text-[11.5px] sm:text-sm leading-relaxed text-[#526074]">{desc}</p>
+      </div>
+    </div>
+  );
 }
 
 function JobCard({
@@ -522,23 +524,25 @@ function ApplicationForm({
  }
  setSubmitting(true);
  try {
- const record = {
- id: crypto.randomUUID(),
- position_applied: position,
- experience,
- applicant_name: name.trim().slice(0, 100),
- mobile_number: mobile.trim().slice(0, 15),
- email: email.trim().toLowerCase().slice(0, 255),
- address: address.trim().slice(0, 500),
- cv_file_name: cvFile?.name ??"",
- cv_file_size: cvFile?.size ?? 0,
- status:"New",
- submitted_at: new Date().toISOString(),
- };
- const prev = JSON.parse(localStorage.getItem("career_applications") ||"[]");
- prev.push(record);
- localStorage.setItem("career_applications", JSON.stringify(prev));
- await new Promise((r) => setTimeout(r, 400));
+ const fd = new FormData();
+ fd.append("jobTitle", position);
+ fd.append("name", name.trim());
+ fd.append("email", email.trim().toLowerCase());
+ fd.append("phone", mobile.trim());
+ fd.append("message", `Experience: ${experience}\nAddress: ${address.trim()}`);
+ if (cvFile) {
+ fd.append("resume", cvFile);
+ }
+
+ const res = await fetch("/api/careers/apply", {
+ method: "POST",
+ body: fd,
+ });
+
+ if (!res.ok) {
+ throw new Error("Application submission failed");
+ }
+
  setSuccess(true);
  setPosition("");
  setExperience("");
@@ -550,7 +554,7 @@ function ApplicationForm({
  resetCaptcha();
  onSelectJob(null);
  } catch {
- setErrors({ captcha:"Submission failed. Please try again." });
+ setErrors({ captcha: "Submission failed. Please try again." });
  } finally {
  setSubmitting(false);
  }

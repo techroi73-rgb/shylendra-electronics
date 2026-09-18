@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from"react";
 import { createFileRoute, Link } from"@tanstack/react-router";
 import { ArrowRight, CheckCircle2 } from"lucide-react";
 import { SiteLayout } from"../components/layout/SiteLayout";
+import { EnquiryModal } from"../components/EnquiryModal";
 import insulationTester1kv from"../assets/product-insulation-tester-1kv.png";
 import earthTester from"../assets/product-earth-tester.png";
 import powerQualityAnalyser from"../assets/product-power-quality-analyser.png";
+import acDcCurrentClamp from "../assets/product-ac-dc-current-clamp.png";
 
 export const Route = createFileRoute("/industries/power-sector/distribution")({
  head: () => ({
@@ -13,13 +15,13 @@ export const Route = createFileRoute("/industries/power-sector/distribution")({
  {
  name:"description",
  content:
-"Advanced testing and measurement solutions for power distribution networks — insulation, earthing, safety verification and preventive maintenance.",
+"Advanced testing and measurement solutions for power distribution networks — insulation, earthing, safety verification, AC-DC current clamps and preventive maintenance.",
  },
  { property:"og:title", content:"Distribution — Shylendra Electronics" },
  {
  property:"og:description",
  content:
-"Premium instruments for power distribution: insulation testing, earthing analysis and safety verification.",
+"Premium instruments for power distribution: insulation testing, earthing analysis, AC-DC current clamps and safety verification.",
  },
  ],
  }),
@@ -39,13 +41,11 @@ const products: Product[] = [
  category:"Power Sector / Distribution",
  img: insulationTester1kv,
  features: [
-"Insulation measurement in manual, locked or programmed-duration mode with timer",
-"CA 6528 indicates results instantly; screen turns red if threshold is overrun",
-"Voltage range: 0 to 700 VAC/DC",
-"Insulation measurement up to 11 GΩ",
+"Insulation measurement is possible in manual mode, locked mode or programmed-duration mode with the timer",
+"CA 6528 indicates the test results instantaneously: the screen turns red if the threshold is overrun",
+"Voltage: 0 to 700 VAC/DC, Insulation: up to 11 GΩ",
 "Automatic voltage detection",
 "Compliant with IEC 61557-1-2-4-10",
-"Suitable for safe and accurate insulation testing in distribution systems",
  ],
  },
  {
@@ -53,12 +53,10 @@ const products: Product[] = [
  category:"Power Sector / Distribution",
  img: earthTester,
  features: [
-"Measurement range from 0.001 Ω up to 100 kΩ",
-"Auto soil-resistivity calculation using Wenner or Schlumberger methods",
-"Adjustable measurement frequency between 41 Hz and 512 Hz",
-"Supports 3P and 4P measurements",
-"5-in-1: Earth, Selective Earth, Resistivity, Coupling and Continuity",
-"Suitable for earthing system analysis and distribution network safety checks",
+"Measurement starting from 0.001Ω upto 100kΩ",
+"For soil resistivity measurements, simply program the distances used for the measurement and the instrument automatically calculates r using the Wenner or Schlumberger methods.",
+"Adjustment of the measurement frequency between 41 Hz and 512 Hz (3P & 4P measurements)",
+"5 in 1: Earth • Selective earth• Resistivity • Coupling • Continuity",
  ],
  },
  {
@@ -71,6 +69,17 @@ const products: Product[] = [
     "Current measurement will be more than 5000A using clamp.",
     "Transient, recording, alarm, true inrush and complete power analysis.",
     "Electrical network monitoring with setting of alarms",
+  ],
+ },
+ {
+  name: "AC-DC Current Clamp",
+  category: "Power Sector / Distribution",
+  img: acDcCurrentClamp,
+  features: [
+    "Measurement range : 100mA-100A peak",
+    "Bandwidth : 100 kHz (-3 dB)",
+    "Clamping diameter 11.8 mm",
+    "Precision AC and DC current waveform measurement",
   ],
  },
 ];
@@ -144,6 +153,7 @@ function DistributionPage() {
 function ProductCard({ p, index }: { p: Product; index: number }) {
  const ref = useRef<HTMLElement | null>(null);
  const [inView, setInView] = useState(false);
+ const [modalOpen, setModalOpen] = useState(false);
  useEffect(() => {
  const el = ref.current;
  if (!el) return;
@@ -159,14 +169,8 @@ function ProductCard({ p, index }: { p: Product; index: number }) {
  io.observe(el);
  return () => io.disconnect();
  }, []);
- const handleEnquire = () => {
- try {
- sessionStorage.setItem("enquiryProduct", p.name);
- } catch {
- /* noop */
- }
- };
  return (
+ <>
  <article
  ref={ref}
  className={`ds-card ${inView ?"in-view" :""} group flex flex-col overflow-hidden rounded-[20px] border border-[#E5E7EB] bg-white shadow-[0_6px_24px_-12px_rgba(11,27,51,0.15)] transition duration-300 hover:-translate-y-1.5 hover:border-[#E71920]/60 hover:shadow-[0_20px_45px_-15px_rgba(231,25,32,0.35)]`}
@@ -197,13 +201,13 @@ function ProductCard({ p, index }: { p: Product; index: number }) {
  ))}
  </ul>
  <div className="mt-6 flex flex-col gap-2 pt-2 sm:flex-row">
- <Link
- to="/contact"
- onClick={handleEnquire}
- className="flex-1 rounded-md bg-[#E71920] px-3 py-2.5 text-center text-xs font-bold uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B01218] hover:shadow-[0_10px_20px_-8px_rgba(231,25,32,0.6)]"
+ <button
+ type="button"
+ onClick={() => setModalOpen(true)}
+ className="flex-1 rounded-md bg-[#E71920] px-3 py-2.5 text-center text-xs font-bold uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B01218] hover:shadow-[0_10px_20px_-8px_rgba(231,25,32,0.6)] cursor-pointer"
  >
  Enquire Now
- </Link>
+ </button>
  </div>
  </div>
  <style>{`
@@ -213,5 +217,14 @@ function ProductCard({ p, index }: { p: Product; index: number }) {
  .ds-card:hover .ds-check { animation: dsCheckPulse 0.9s ease-in-out infinite; }
  `}</style>
  </article>
+
+ <EnquiryModal
+   isOpen={modalOpen}
+   onClose={() => setModalOpen(false)}
+   productName={p.name}
+   productCategory={p.category}
+   price="Contact for OEM Price"
+ />
+ </>
  );
 }

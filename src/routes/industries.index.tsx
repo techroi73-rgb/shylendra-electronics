@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from"@tanstack/react-router";
+import { useState, useEffect, useMemo } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
  ArrowRight,
  CheckCircle2,
@@ -189,16 +190,43 @@ function Intro() {
 /* --------------------------- industry cards grid --------------------------- */
 
 function IndustryGrid() {
- return (
- <section className="bg-secondary/60 py-20 md:py-24">
- <div className="container-page">
- <SectionHeading
- eyebrow="Industries We Serve"
- title="Explore solutions by industry"
- description="Click through to see the full application scope, recommended products and case studies for each sector."
- />
- <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
- {industries.map(({ icon: Icon, title, to, img, desc, apps }) => (
+  const [liveIndustries, setLiveIndustries] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch("/api/industries")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) setLiveIndustries(data);
+      })
+      .catch((err) => console.error(err));
+  }, []);
+
+  const displayList = useMemo(() => {
+    if (liveIndustries.length > 0) {
+      return liveIndustries.map((ind) => ({
+        icon: Zap,
+        title: ind.name,
+        to: `/industries/${ind.slug}`,
+        img: ind.banner_image || indPower,
+        desc: ind.description || ind.tagline,
+        apps: Array.isArray(ind.applications) ? ind.applications : [],
+      }));
+    }
+    return industries;
+  }, [liveIndustries]);
+
+  return (
+    <section className="bg-muted/30 py-20 md:py-24">
+      <div className="container-page">
+        <SectionHeading
+          align="center"
+          eyebrow="Coverage"
+          title="Explore Industry Solutions"
+          description="Click any sector to view specific products, applications, standards and capability overview."
+        />
+
+        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {displayList.map(({ icon: Icon, title, to, img, desc, apps }) => (
  <article
  key={title}
  className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card transition hover:-translate-y-1 hover:shadow-elegant"
@@ -227,7 +255,7 @@ function IndustryGrid() {
  Key Applications
  </p>
  <ul className="grid gap-2 sm:grid-cols-2">
- {apps.map((a) => (
+ {apps.map((a: string) => (
  <li key={a} className="flex items-start gap-2 text-sm text-foreground">
  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-electric" />
  <span>{a}</span>

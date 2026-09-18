@@ -1,113 +1,127 @@
-import { useEffect, useRef, useState } from"react";
-import { createFileRoute, Link } from"@tanstack/react-router";
-import { ArrowRight, CheckCircle2 } from"lucide-react";
-import { SiteLayout } from"../components/layout/SiteLayout";
-import portablePdDetector from"../assets/product-portable-pd-detector.png";
-import ctPtAnalyser from"../assets/product-ct-pt-analyser.png";
-import stepTouchLineImpedance from"../assets/product-step-touch-line-impedance.png";
-import earthingSafetyTools from"../assets/product-earthing-safety-tools.png";
-import primaryInjection from"../assets/product-primary-injection.png";
-import partialDischargeTest from"../assets/product-partial-discharge-test.png";
+import { useEffect, useRef, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { SiteLayout } from "../components/layout/SiteLayout";
+import { EnquiryModal } from "../components/EnquiryModal";
+import substationTestSystem from "../assets/product-substation-test-system.png";
+import earthResistivityTester from "../assets/product-earth-resistivity-tester.png";
+import ctPtAnalyser from "../assets/product-ct-pt-analyser.png";
+import stepTouchLineImpedance from "../assets/product-step-touch-line-impedance.png";
+import earthingSafetyTools from "../assets/product-earthing-safety-tools.png";
+import partialDischargeTest from "../assets/product-partial-discharge-test.png";
+import portablePdKit from "../assets/product-portable-pd-kit.png";
+
+import primaryInjection from "../assets/product-primary-injection.png";
 
 export const Route = createFileRoute("/industries/power-sector/transmission-segment")({
- head: () => ({
- meta: [
- { title:"Transmission Segment Testing Instruments — Shylendra Electronics" },
- {
- name:"description",
- content:
-"Advanced testing, diagnostic and safety solutions for power transmission networks — PD detection, CT/PT analysis, earthing, line impedance and more.",
- },
- { property:"og:title", content:"Transmission Segment — Shylendra Electronics" },
- {
- property:"og:description",
- content:
-"Premium instruments for transmission substations: partial discharge, CT/PT, earthing safety and line impedance testing.",
- },
- ],
- }),
- component: TransmissionSegmentPage,
+  head: () => ({
+    meta: [
+      { title: "Transmission Segment Testing Instruments — Shylendra Electronics" },
+      {
+        name: "description",
+        content:
+          "Advanced testing, diagnostic and safety solutions for power transmission networks — Substation Test System, Earth & Resistivity testing, CT/PT analysis, earthing, line impedance and more.",
+      },
+      { property: "og:title", content: "Transmission Segment — Shylendra Electronics" },
+      {
+        property: "og:description",
+        content:
+          "Premium instruments for transmission substations: Substation Test System, Earth & Resistivity testing, CT/PT, earthing safety and line impedance testing.",
+      },
+    ],
+  }),
+  component: TransmissionSegmentPage,
 });
 
 type Product = {
- name: string;
- category: string;
- img: string;
- features: string[];
+  name: string;
+  category: string;
+  img: string;
+  features: string[];
 };
 
 const products: Product[] = [
- {
- name:"Portable PD Detector",
- category:"Power Sector / Transmission Segment",
- img: portablePdDetector,
- features: [
-"Handheld device — easy to detect PD presence",
-"Employs 5 types of online PD sensor technologies",
-"Supports PRPD, PRPS, Single-Cycle, Phase, Waveform and Amplitude spectrums to determine PD types",
-"Wireless connection to UHF and HFCT sensors",
-"Suitable for portable partial discharge detection and diagnostics",
- ],
- },
- {
- name:"CT/PT Analyser",
- category:"Power Sector / Transmission Segment",
- img: ctPtAnalyser,
- features: [
-"Tests CT with saturation voltage up to 2 kV, and up to 30 kV via DC indirect method",
-"Time-saving: only 1 setup connection to perform all tests",
-"Performs Ratio & Phase Error, Excitation, Resistance, Accuracy and Burden tests",
-"CT Explorer function helps find the nameplate data of the CT",
-"Suitable for accurate CT/PT testing in transmission systems",
- ],
- },
- {
- name:"Step & Touch and Line Impedance Test",
- category:"Power Sector / Transmission Segment",
- img: stepTouchLineImpedance,
- features: [
-"High current output from 1 A to 105 A",
-"Measures soil resistivity, ground grid resistance, step and touch voltages",
-"Short-circuit proof with 25 kAeff / 100 ms and 36 kAeff / 75 ms",
-"Suitable for line impedance and grounding safety verification",
-"Designed for substation and transmission network safety testing",
- ],
- },
- {
- name:"Earthing & Short-Circuiting Device / Voltage Detector / Safety Tools",
- category:"Power Sector / Transmission Segment",
- img: earthingSafetyTools,
- features: [
-"Earthing and short-circuiting devices from low voltage to Extra High Voltage",
-"Voltage detectors available from 1 kV to 420 kV",
-"Complete range of safety tools and accessories",
-"Suitable for transmission safety operations and maintenance",
-"Reliable solution for electrical safety and field testing support",
- ],
- },
- {
- name:"Primary Injection / High Current Test Set",
- category:"Power Sector / Transmission Segment",
- img: primaryInjection,
- features: [
-"Powerful output up to 35 kVA",
-"Suitable for low voltage breaker testing",
-"Suitable for CT testing",
-"Designed for primary injection and high-current testing applications",
-"Reliable performance for testing protection and switching equipment",
- ],
- },
- {
- name: "Partial Discharge Test",
- category: "Power Sector / Transmission Segment",
- img: partialDischargeTest,
- features: [
- "One device for GIS & MV Switchgear, HV/MV cables, transformers, rotating machines.",
- "Ultra-Wide Band, fast integrated processing capability",
- "Multiple Connectivity (Wi-Fi, Fibre Optics, USB, Bluetooth)",
- "PD Pulse detector and waveform analyser.",
- ],
- },
+  {
+    name: "Substation Test System",
+    category: "Power Sector / Transmission Segment",
+    img: substationTestSystem,
+    features: [
+      "Multifunction substation maintenance & commissioning test system for current, voltage and power transformers",
+      "Designed to perform primary tests requested in substations commissioning",
+      "Allows to perform accurate tests on CTs, VTs, PTs and ground grid",
+      "Variable output frequency: 15 – 500 Hz",
+      "Power dissipation factor test with the optional module TD 5000",
+      "2000V AC high-pot test",
+      "PADS – Power Apparatus Diagnostic Software for automatic testing, assessment and report",
+    ],
+  },
+  {
+    name: "CT/PT Analyser",
+    category: "Power Sector / Transmission Segment",
+    img: ctPtAnalyser,
+    features: [
+      "Able to test CT with saturation voltage up to 2kV and till 30kV by applying DC indirect method",
+      "Time saving testing: only 1 set up connection to perform all tests",
+      "Ratio & Phase Error, Excitation, Resistance, Accuracy, Burden Test will be performed.",
+      "CT Explorer function: able to find the nameplate data of the CT",
+    ],
+  },
+  {
+    name: "Step & Touch and Line impedance Test",
+    category: "Power Sector / Transmission Segment",
+    img: stepTouchLineImpedance,
+    features: [
+      "High current output from 1A to 105A",
+      "performs the measurement of: soil resistivity, ground grid resistance, step and touch tests",
+      "Short-circuit proof with 25 kAeff / 100 ms; 36 kAeff / 75 ms",
+    ],
+  },
+  {
+    name: "Earthing & Short-Circuiting devices, Voltage detectors",
+    category: "Power Sector / Transmission Segment",
+    img: earthingSafetyTools,
+    features: [
+      "Earthing and short-circuiting device available from low voltage to Extra High voltage",
+      "Voltage detectors available from 1Kv to 420Kv",
+      "Safety tools and accessories are available",
+    ],
+  },
+  {
+    name: "Primary injection test kit",
+    category: "Power Sector / Transmission Segment",
+    img: primaryInjection,
+    features: [
+      "High current output up to 7000 A",
+      "Powerful output up to 35 KVA",
+      "Low voltage breaker testing, CT testing",
+    ],
+  },
+  {
+    name: "Partial Discharge Test",
+    category: "Power Sector / Transmission Segment",
+    img: partialDischargeTest,
+    features: [
+      "One device for GIS & MV Switchgear, HV/MV cables, transformers, rotating machines.",
+      "Ultra-Wide Band, fast integrated processing capability",
+      "Multiple Connectivity (Wi-Fi, Fibre Optics, USB, Bluetooth)",
+      "PD Pulse detector and waveform analyser.",
+    ],
+  },
+  {
+    name: "Earth & Resistivity Tester",
+    category: "Power Sector / Transmission Segment",
+    img: earthResistivityTester,
+    features: [
+      "Tester for all types of earth measurements, including pylon earth measurements (with the C.A 6474)",
+      "Soil resistivity - earth coupling - ground potential - continuity & resistance",
+      "3P measurement up to 10 kΩ and stray voltages up to 60 V RMS",
+      "4P and selective 4P measurement",
+      "Earth loop measurement with 2 clamps from 0.01Ω to 500Ω",
+      "Ground potential measurement & Pylon earth measurement with the C.A 6474",
+      "Soil resistivity measurement: calculates ρ using Wenner / Schlumberger methods",
+      "PADS – Power Apparatus Diagnostic Software for automatic testing, assessment and report",
+    ],
+  },
 ];
 
 function TransmissionSegmentPage() {
@@ -201,7 +215,9 @@ function ProductCard({ p, index }: { p: Product; index: number }) {
  /* noop */
  }
  };
+ const [modalOpen, setModalOpen] = useState(false);
  return (
+ <>
  <article
  ref={ref}
  className={`ts-card ${inView ?"in-view" :""} group flex flex-col overflow-hidden rounded-[20px] border border-[#E5E7EB] bg-white shadow-[0_6px_24px_-12px_rgba(11,27,51,0.15)] transition duration-300 hover:-translate-y-1.5 hover:border-[#E71920]/60 hover:shadow-[0_20px_45px_-15px_rgba(231,25,32,0.35)]`}
@@ -232,13 +248,13 @@ function ProductCard({ p, index }: { p: Product; index: number }) {
  ))}
  </ul>
  <div className="mt-6 flex flex-col gap-2 pt-2 sm:flex-row">
- <Link
- to="/contact"
- onClick={handleEnquire}
- className="flex-1 rounded-md bg-[#E71920] px-3 py-2.5 text-center text-xs font-bold uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B01218] hover:shadow-[0_10px_20px_-8px_rgba(231,25,32,0.6)]"
+ <button
+ type="button"
+ onClick={() => setModalOpen(true)}
+ className="flex-1 rounded-md bg-[#E71920] px-3 py-2.5 text-center text-xs font-bold uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B01218] hover:shadow-[0_10px_20px_-8px_rgba(231,25,32,0.6)] cursor-pointer"
  >
  Enquire Now
- </Link>
+ </button>
  </div>
  </div>
  <style>{`
@@ -248,5 +264,14 @@ function ProductCard({ p, index }: { p: Product; index: number }) {
  .ts-card:hover .ts-check { animation: tsCheckPulse 0.9s ease-in-out infinite; }
  `}</style>
  </article>
+
+ <EnquiryModal
+   isOpen={modalOpen}
+   onClose={() => setModalOpen(false)}
+   productName={p.name}
+   productCategory={p.category}
+   price="Contact for OEM Price"
+ />
+ </>
  );
 }

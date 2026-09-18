@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
+import { EnquiryModal } from "./EnquiryModal";
 
 // Local Banner Image Assets
 const BANNER_GENERATING = "/assets/industries/power-sector/generating-plant-banner.webp";
@@ -16,13 +17,17 @@ import dcMicroOhmmeter from "../assets/product-dc-micro-ohmmeter.png";
 import windingResistance from "../assets/product-winding-resistance.png";
 import irTester15kv from "../assets/product-ir-tester-15kv.png";
 import portablePdDetector from "../assets/product-portable-pd-detector.png";
+import substationTestSystem from "../assets/product-substation-test-system.png";
+import earthResistivityTester from "../assets/product-earth-resistivity-tester.png";
 import ctPtAnalyser from "../assets/product-ct-pt-analyser.png";
 import stepTouchLineImpedance from "../assets/product-step-touch-line-impedance.png";
 import earthingSafetyTools from "../assets/product-earthing-safety-tools.png";
 import primaryInjection from "../assets/product-primary-injection.png";
+import partialDischargeTest from "../assets/product-partial-discharge-test.png";
 import insulationTester1kv from "../assets/product-insulation-tester-1kv.png";
 import earthTester from "../assets/product-earth-tester.png";
 import powerQualityAnalyser from "../assets/product-power-quality-analyser.png";
+import acDcCurrentClamp from "../assets/product-ac-dc-current-clamp.png";
 
 export type PowerProduct = {
   id: string;
@@ -72,91 +77,94 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
         id: "cb-test-kit",
         slug: "circuit-breaker-test-kit",
         title: "Circuit Breaker Test Kit",
-        brand: "ISA Altanova",
+        brand: "Doble",
         category: "Power Sector / Generating Plant",
         powerSectorCategory: "generating-plant",
         image: cbKit,
         shortDescription:
           "One-connection setup for all circuit-breaker tests with 200 A DC contact resistance.",
         features: [
-          "One setup for all CB tests",
-          "Up to 6 static & dynamic contact-resistance measurements",
-          "16 or 24 configurable Main/PIR & aux inputs",
-          "Standard test-plan library included",
+          "ONE single connection set up to automatically perform all possible Circuit Breaker tests",
+          "Up to 6 static and dynamic contact resistance measurement - 200A DC output each",
+          "16 or 24 fully user configurable Main/PIR and auxiliary input contacts",
+          "Library of standard test plans are available with the test set",
         ],
       },
       {
         id: "tan-delta-kit",
         slug: "capacitance-tan-delta-kit",
-        title: "Capacitance & Tan Delta Testing Kit",
-        brand: "ISA Altanova",
+        title: "Capacitance and Tan Delta testing kit",
+        brand: "Doble",
         category: "Power Sector / Generating Plant",
         powerSectorCategory: "generating-plant",
         image: tanDelta,
         shortDescription:
           "Compact fully-automatic 12 kV unit for transformers, generators and rotating machines.",
         features: [
-          "Output up to 12 kV",
-          "Variable frequency 1–500 Hz",
-          "Compensating reactor for generators & motors",
-          "Graphical local control",
+          "Compact & lightweight ONE piece fully automatic test unit",
+          "Output voltage up to 12 kV",
+          "Variable output frequency: 1 to 500 Hz",
+          "Compensating reactor for generator/motor testing",
+          "Local control with large graphical display",
         ],
       },
       {
         id: "relay-test-kit",
         slug: "relay-test-kit-drts64",
-        title: "Relay Testing Kit",
-        brand: "ISA Altanova",
+        title: "Relay testing kit",
+        brand: "Doble",
         category: "Power Sector / Generating Plant",
         powerSectorCategory: "generating-plant",
         image: relayKit,
         shortDescription:
           "6I + 4V generators with GPS/IRIG-B for electromechanical, numerical & IEC 61850 relays.",
         features: [
-          "6×32 A / 3×64 A / 1×128 A current outputs",
-          "4×300 V @ 100 VA voltage outputs",
-          "Battery simulator output",
-          "Complete relay library",
+          "6 Current and 4 Voltage generators plus 1 battery simulator outputs",
+          "Current outputs: 6 x 32 A, 3 x 64 A, 1 x 128 A",
+          "Voltage outputs: 4 x 300 V at 100 VA.",
+          "Testing all relay technologies: electromechanical, solid state, numerical and IEC61850.",
+          "Internal GPS and IRIG-B interface for end-to-end tests",
+          "Complete library of relays from the major manufacturers",
         ],
       },
       {
         id: "dc-micro-ohmmeter",
         slug: "dc-micro-ohmmeter-200a",
-        title: "DC Micro-Ohmmeter 200A",
-        brand: "ISA Altanova",
+        title: "DC micro-ohmmeter 200A",
+        brand: "Doble",
         category: "Power Sector / Generating Plant",
         powerSectorCategory: "generating-plant",
         image: dcMicroOhmmeter,
         shortDescription:
           "True DC micro-ohmmeter for EHV breaker contacts, bushings and low-resistance joints.",
         features: [
-          "Range 1 µΩ – 5 Ω",
-          "Selectable 1–200 A true DC current",
-          "Microprocessor-based",
-          "Bushing, welding & busbar joints",
+          "Microprocessor-based, true DC microohmmeter designed for testing EHV circuit-breaker contact resistances, bushing contact joints, welding joints, or for any low-resistance measuring application",
+          "Measure resistance values from 1 micro-ohm to 5 ohms",
+          "Selectable true DC test current from 1A to 200A",
         ],
       },
       {
         id: "winding-resistance",
         slug: "winding-resistance-test-set",
-        title: "Winding Resistance Test Set",
-        brand: "ISA Altanova",
+        title: "Winding Resistance Test set",
+        brand: "Doble",
         category: "Power Sector / Generating Plant",
         powerSectorCategory: "generating-plant",
         image: windingResistance,
         shortDescription:
           "Dual-channel simultaneous winding measurement with auto demagnetisation.",
         features: [
-          "1–25 A selectable current",
-          "1 µΩ – 2000 Ω range",
-          "Auto demagnetisation",
-          "Built-in thermal printer",
+          "Selectable test current from 1A to 25A",
+          "1 micro-ohm to 2000 Ohms",
+          "Features dual resistance-reading input channels that can measure two winding resistances simultaneously",
+          "Demagnetizes transformer after test",
+          "Built-in 2.5\" wide thermal printer",
         ],
       },
       {
         id: "ir-tester-15kv",
         slug: "insulation-tester-15kv",
-        title: "Insulation Resistance Tester 1kV to 15kV",
+        title: "Insulation Resistance tester from 1kV to 15kV",
         brand: "Chauvin Arnoux",
         category: "Power Sector / Generating Plant",
         powerSectorCategory: "generating-plant",
@@ -164,10 +172,10 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
         shortDescription:
           "10 kΩ to 30 TΩ, 40 V–15 kV with auto DAR / PI / DD / ΔR calculations.",
         features: [
-          "3 filters for stability",
-          "R(t), i(t) and i(u) graphs",
-          "Large backlit LCD",
-          "Auto DAR / PI / DD / ΔR",
+          "Wide measurement range from 10 kΩ to 30 TΩ / test voltage from 40V - 15kV",
+          "3 filters to optimize measurement stability",
+          "Automatic calculation of DAR / PI / DD / ΔR (ppm/V) ratios.",
+          "Large backlit LCD screen with display, bargraph and R(t)+u(t) , i(t) and i(u) graphs",
         ],
       },
     ],
@@ -189,83 +197,117 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
       "The transmission of electricity is greatly influenced by the voltage distribution across the transmission lines, which can only be achieved with proper voltage control, testing, and monitoring. To attain the ideal electricity transmission, the right equipment is a prerequisite for the organizations.",
     products: [
       {
-        id: "portable-pd",
-        slug: "portable-pd-detector",
-        title: "Portable PD Detector",
-        brand: "ISA Altanova",
+        id: "substation-test-system",
+        slug: "substation-test-system",
+        title: "Substation Test System",
+        brand: "Doble",
         category: "Power Sector / Transmission Segment",
         powerSectorCategory: "transmission-segment",
-        image: portablePdDetector,
+        image: substationTestSystem,
         shortDescription:
-          "Handheld PD detector with 5 online sensor technologies and wireless UHF/HFCT.",
+          "Multifunction substation maintenance & commissioning test system for current, voltage and power transformers designed to perform primary tests requested in substations commissioning. It allows to perform accurate tests on CTs, VTs, PTs and ground grid",
         features: [
-          "PRPD, PRPS, Waveform & Amplitude spectrums",
-          "Wireless UHF and HFCT sensors",
-          "Handheld field diagnostics",
+          "Variable output frequency: 15 – 500 Hz",
+          "Power dissipation factor test with the optional module TD 5000",
+          "2000V AC high-pot test",
+          "Accurate tests on CTs, VTs, PTs and ground grid",
         ],
       },
+
       {
         id: "ct-pt-analyser",
         slug: "ct-pt-analyser",
-        title: "CT / PT Analyser",
-        brand: "ISA Altanova",
+        title: "CT/PT Analyser",
+        brand: "Doble",
         category: "Power Sector / Transmission Segment",
         powerSectorCategory: "transmission-segment",
         image: ctPtAnalyser,
-        shortDescription:
-          "Single-setup CT/PT testing — ratio, excitation, resistance, accuracy and burden.",
+        shortDescription: "",
         features: [
-          "Up to 2 kV (30 kV DC indirect)",
-          "CT Explorer nameplate function",
-          "One-connection full test suite",
+          "Able to test CT with saturation voltage up to 2kV and till 30kV by applying DC indirect method",
+          "Time saving testing: only 1 set up connection to perform all tests",
+          "Ratio & Phase Error, Excitation, Resistance, Accuracy, Burden Test will be performed.",
+          "CT Explorer function: able to find the nameplate data of the CT",
         ],
       },
       {
         id: "step-touch",
         slug: "step-touch-line-impedance",
-        title: "Step & Touch and Line Impedance Test Set",
-        brand: "ISA Altanova",
+        title: "Step & Touch and Line impedance Test",
+        brand: "Doble",
         category: "Power Sector / Transmission Segment",
         powerSectorCategory: "transmission-segment",
         image: stepTouchLineImpedance,
-        shortDescription:
-          "1–105 A output for soil resistivity, ground-grid, step/touch and line impedance.",
+        shortDescription: "",
         features: [
-          "Short-circuit proof 25 kA/100 ms",
-          "3P and 4P methods",
-          "Substation grounding safety",
+          "High current output from 1A to 105A",
+          "performs the measurement of: soil resistivity, ground grid resistance, step and touch tests",
+          "Short-circuit proof with 25 kAeff / 100 ms; 36 kAeff / 75 ms",
         ],
       },
       {
         id: "earthing-tools",
         slug: "earthing-safety-tools",
-        title: "Earthing & Short-Circuiting Devices & Safety Tools",
-        brand: "Tietzsch",
+        title: "Earthing & Short-Circuiting devices, Voltage detectors",
+        brand: "Sofamel",
         category: "Power Sector / Transmission Segment",
         powerSectorCategory: "transmission-segment",
         image: earthingSafetyTools,
-        shortDescription:
-          "LV to EHV earthing & short-circuiting devices with 1 kV–420 kV voltage detectors.",
+        shortDescription: "",
         features: [
-          "Voltage detectors 1 kV – 420 kV",
-          "Full safety tool range",
-          "Transmission maintenance ready",
+          "Earthing and short-circuiting device available from low voltage to Extra High voltage",
+          "Voltage detectors available from 1Kv to 420Kv",
+          "Safety tools and accessories are available",
         ],
       },
       {
-        id: "primary-injection",
-        slug: "primary-injection-test-set",
-        title: "Primary Injection / High Current Test Set",
-        brand: "ISA Altanova",
+        id: "primary-injection-test-kit",
+        slug: "primary-injection-test-kit",
+        title: "Primary injection test kit",
+        brand: "Doble",
         category: "Power Sector / Transmission Segment",
         powerSectorCategory: "transmission-segment",
         image: primaryInjection,
-        shortDescription:
-          "Up to 35 kVA output for LV breaker testing, CT testing and primary-injection commissioning.",
+        shortDescription: "",
         features: [
-          "Up to 35 kVA output",
-          "LV circuit breaker testing",
-          "CT testing capable",
+          "High current output up to 7000 A",
+          "Powerful output up to 35 KVA",
+          "Low voltage breaker testing, CT testing",
+        ],
+      },
+      {
+        id: "partial-discharge-test",
+        slug: "partial-discharge-test-system",
+        title: "Partial Discharge Test",
+        brand: "Doble",
+        category: "Power Sector / Transmission Segment",
+        powerSectorCategory: "transmission-segment",
+        image: partialDischargeTest,
+        shortDescription: "",
+        features: [
+          "One device for GIS & MV Switchgear, HV/MV cables, transformers, rotating machines.",
+          "Ultra-Wide Band, fast integrated processing capability",
+          "Multiple Connectivity (Wi-Fi, Fibre Optics, USB, Bluetooth)",
+          "PD Pulse detector and waveform analyser.",
+        ],
+      },
+      {
+        id: "earth-resistivity-tester",
+        slug: "earth-and-resistivity-tester",
+        title: "Earth & Resistivity Tester",
+        brand: "Chauvin Arnoux",
+        category: "Power Sector / Transmission Segment",
+        powerSectorCategory: "transmission-segment",
+        image: earthResistivityTester,
+        shortDescription:
+          "Tester for all types of earth measurements, including pylon earth measurements (with the C.A 6474) - soil resistivity - earth coupling - ground potential - continuity & resistance.",
+        features: [
+          "3P measurement up to 10 kΩ and stray voltages up to 60 V RMS",
+          "4P and selective 4P measurement",
+          "Earth loop measurement with 2 clamps from 0.01Ω to 500Ω",
+          "Ground potential measurement & Pylon earth measurement with the C.A 6474",
+          "Soil resistivity measurement: calculates ρ using Wenner / Schlumberger methods",
+          "PADS – Power Apparatus Diagnostic Software for automatic testing, assessment and report",
         ],
       },
     ],
@@ -297,10 +339,11 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
         shortDescription:
           "Insulation up to 11 GΩ with instant red-screen threshold alerts, IEC 61557 compliant.",
         features: [
-          "Manual, locked or timed modes",
-          "0–700 V AC/DC voltage range",
+          "Insulation measurement is possible in manual mode, locked mode or programmed-duration mode with the timer",
+          "CA 6528 indicates the test results instantaneously: the screen turns red if the threshold is overrun",
+          "Voltage: 0 to 700 VAC/DC, Insulation: up to 11 GΩ",
           "Automatic voltage detection",
-          "IEC 61557-1-2-4-10 compliant",
+          "Compliant with IEC 61557-1-2-4-10",
         ],
       },
       {
@@ -314,10 +357,10 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
         shortDescription:
           "5-in-1 earth tester: earth, selective, resistivity, coupling and continuity.",
         features: [
-          "0.001 Ω – 100 kΩ range",
-          "Wenner / Schlumberger methods",
-          "41–512 Hz adjustable",
-          "3P and 4P measurement",
+          "Measurement starting from 0.001Ω upto 100kΩ",
+          "For soil resistivity measurements, simply program the distances used for the measurement and the instrument automatically calculates r using the Wenner or Schlumberger methods.",
+          "Adjustment of the measurement frequency between 41 Hz and 512 Hz (3P & 4P measurements)",
+          "5 in 1: Earth • Selective earth• Resistivity • Coupling • Continuity",
         ],
       },
       {
@@ -331,10 +374,26 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
         shortDescription:
           "IEC 61000-4-30 Class A Ed 3 — 4V/4I inputs, transients, alarms and full power analysis.",
         features: [
-          "Voltage up to 1000 V AC/DC",
-          "Current > 5000 A via clamp",
-          "Transients and alarms",
-          "Complete power analysis",
+          "Full compliance with IEC 61000-4-30 Class A Ed 3, with 4 voltage and 4 current input.",
+          "Voltage ranges up to 1000V AC/DC.",
+          "Current measurement will be more than 5000A using clamp.",
+          "Transient, recording, alarm, true inrush and complete power analysis.",
+          "Electrical network monitoring with setting of alarms",
+        ],
+      },
+      {
+        id: "ac-dc-current-clamp",
+        slug: "ac-dc-current-clamp",
+        title: "AC-DC Current Clamp",
+        brand: "Chauvin Arnoux",
+        category: "Power Sector / Distribution",
+        powerSectorCategory: "distribution",
+        image: acDcCurrentClamp,
+        shortDescription: "",
+        features: [
+          "Measurement range : 100mA-100A peak",
+          "Bandwidth : 100 kHz (-3 dB)",
+          "Clamping diameter 11.8 mm",
         ],
       },
     ],
@@ -343,7 +402,49 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
 
 export function PowerSectorPageContent() {
   const [activeSection, setActiveSection] = useState<string>("generating-plant");
+  const [liveProducts, setLiveProducts] = useState<any[]>([]);
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    fetch("/api/products")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data)) setLiveProducts(data);
+      })
+      .catch((err) => console.error(err));
+  }, []);
+
+  const pageData = useMemo(() => {
+    return POWER_SECTOR_PAGE_DATA.map((sec) => {
+      const dbProds = liveProducts.filter((p) => {
+        const pSec = p.power_sector_category || p.powerSectorCategory;
+        const pInd = Array.isArray(p.industries) ? p.industries : [];
+        const matchesInd = pInd.includes("Power Sector") || (p.category && p.category.toLowerCase().includes("power"));
+        if (!matchesInd) return false;
+        if (pSec) return pSec === sec.id;
+        return p.category && p.category.toLowerCase().includes(sec.id.replace("-", " "));
+      }).map((p) => ({
+        id: p.id || p.slug,
+        slug: p.slug || p.id,
+        title: p.name || p.title,
+        brand: p.brand,
+        category: p.category || `Power Sector / ${sec.name}`,
+        powerSectorCategory: sec.id,
+        image: p.image || "/assets/product-placeholder.png",
+        shortDescription: p.description || p.overview || "",
+        features: Array.isArray(p.features) ? p.features : [],
+      }));
+
+      // Combine static products with DB products (avoiding duplicates by slug/id)
+      const existingSlugs = new Set(sec.products.map((p) => p.slug || p.id));
+      const newProds = dbProds.filter((p) => !existingSlugs.has(p.slug) && !existingSlugs.has(p.id));
+
+      return {
+        ...sec,
+        products: [...sec.products, ...newProds],
+      };
+    });
+  }, [liveProducts]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -380,19 +481,12 @@ export function PowerSectorPageContent() {
     }
   };
 
+  const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);
+  const [enquiryProduct, setEnquiryProduct] = useState<{ title: string; category?: string }>({ title: "", category: "" });
+
   const scrollToEnquiry = (productName: string, category: string) => {
-    try {
-      sessionStorage.setItem("enquiryProduct", productName);
-      sessionStorage.setItem("enquirySubject", `Product Enquiry: ${productName} (${category})`);
-    } catch {
-      /* ignore */
-    }
-    const el = document.getElementById("enquiry-form") || document.getElementById("contact");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else {
-      window.location.href = `/contact?product=${encodeURIComponent(productName)}`;
-    }
+    setEnquiryProduct({ title: productName, category });
+    setEnquiryModalOpen(true);
   };
 
   return (
@@ -400,11 +494,11 @@ export function PowerSectorPageContent() {
       {/* Category Navigation Bar */}
       <nav
         aria-label="Power Sector Category Navigation"
-        className="sticky top-[70px] z-30 border-y border-slate-200 bg-white/95 backdrop-blur-md shadow-xs py-4"
+        className="static md:sticky md:top-[70px] z-30 border-y border-slate-200 bg-white/95 backdrop-blur-md shadow-xs py-3 sm:py-4"
       >
         <div className="container-page">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-4">
-            {POWER_SECTOR_PAGE_DATA.map((cat) => {
+            {pageData.map((cat) => {
               const isActive = activeSection === cat.id;
               return (
                 <button
@@ -445,7 +539,7 @@ export function PowerSectorPageContent() {
       </nav>
 
       {/* 3 Main Power Sector Sections */}
-      {POWER_SECTOR_PAGE_DATA.map((section) => {
+      {pageData.map((section) => {
         const productCount = section.products.length;
         return (
           <section
@@ -569,20 +663,17 @@ export function PowerSectorPageContent() {
                         <h4 className="mt-1 font-display text-base font-bold text-[#06265A] line-clamp-1 group-hover:text-[#E30620] transition">
                           {product.title}
                         </h4>
-                        <p className="mt-2 text-xs leading-relaxed text-slate-600 line-clamp-2">
+                        <p className="mt-2 text-xs leading-relaxed text-slate-600">
                           {product.shortDescription}
                         </p>
 
                         {/* Bullet Features */}
                         {product.features && product.features.length > 0 && (
                           <ul className="mt-3 space-y-1 border-t border-slate-100 pt-3">
-                            {product.features.map((feature, fIdx) => (
-                              <li
-                                key={fIdx}
-                                className="flex items-start gap-1.5 text-[11px] text-slate-600"
-                              >
-                                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-[#E30620]" />
-                                <span className="line-clamp-1">{feature}</span>
+                            {product.features.map((feature: string, fIdx: number) => (
+                              <li key={fIdx} className="flex gap-2">
+                                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E71920]" />
+                                <span>{feature}</span>
                               </li>
                             ))}
                           </ul>
@@ -609,6 +700,13 @@ export function PowerSectorPageContent() {
           </section>
         );
       })}
+
+      <EnquiryModal
+        isOpen={enquiryModalOpen}
+        onClose={() => setEnquiryModalOpen(false)}
+        productName={enquiryProduct.title}
+        productCategory={enquiryProduct.category}
+      />
     </div>
   );
 }

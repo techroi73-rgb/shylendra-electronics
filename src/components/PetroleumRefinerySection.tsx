@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Factory } from "lucide-react";
 import { AnimatedIndustryBanner } from "./AnimatedIndustryBanner";
+import { EnquiryModal } from "./EnquiryModal";
 
 import bannerAsset from "../assets/petroleum-refinery-banner.jpg";
 import isMultimeterImg from "../assets/product-pr-is-multimeter.png";
@@ -49,10 +50,11 @@ export const petroleumRefineryCategories: Category[] = [
  shortDescription:
 "ATEX/IEC Ex certified TRMS multimeter engineered for hazardous and explosive industrial areas.",
  features: [
-"ATEX / IEC Ex IIC gas group certified",
-"TRMS AC and DC acquisition",
-"High current resolution",
-"Large backlit digital screen",
+"Certified ATEX/IEC Ex IIC (gas) 0, 1, 2, IIIC (dust) 20, 21, 22 and Mines M1",
+"TRMS AC+DC acquisition",
+"1µV resolution for voltage and 0.01 µA resolution for current",
+"Large 5.7'' backlit digital screen",
+"MTX 3297Ex for use in : Oil, Chemical, Pharmaceuticals, Mining industry etc.",
  ],
  tags: ["ATEX", "Hazardous Area"],
  slug: "intrinsically-safe-trms-digital-multimeter",
@@ -64,18 +66,18 @@ export const petroleumRefineryCategories: Category[] = [
  title: "Partial Discharge Test",
  image: pdTestImg,
  category: "Petroleum Refinery",
+ brand: "Doble",
  shortDescription:
-"Handheld PD analyser with wireless UHF and HFCT sensor support for on-site diagnostics.",
+"microAQUILA: Ultimate portable solution for PD assessment.",
  features: [
-"Multiple online PD sensor technologies",
-"PRPD & PRPS pattern analysis",
-"Waveform and amplitude spectrum analysis",
-"Wireless UHF and HFCT sensor connection",
+"Online Testing at any voltage level while equipment is in service",
+"Innovative software T/F-Map for Partial Discharge recording and advanced analysis",
+"Ultra Wide Band, fast integrated processing capability",
  ],
- tags: ["Handheld", "Wireless"],
+ tags: ["microAQUILA", "Portable PD"],
  slug: "partial-discharge-test",
- quoteSubject: "Partial Discharge Test",
- imageAlt: "Handheld partial discharge test instrument",
+ quoteSubject: "Partial Discharge Test - microAQUILA",
+ imageAlt: "microAQUILA Partial Discharge Test System",
  },
  {
  id: "explosion-proof-digital-multimeter-ir-tester",
@@ -85,10 +87,9 @@ export const petroleumRefineryCategories: Category[] = [
  shortDescription:
 "ATEX-certified multimeter and IR tester approved for intrinsically safe circuits up to ~1000 V.",
  features: [
-"Intrinsically safe for explosive atmospheres",
-"ATEX certified",
-"Approved on IS & non-IS circuits up to ~1000 V",
-"Energy-pack battery options — CAT IV rated",
+"Intrinsically safe Multimeter for potentially explosive atmosphere with ATEX certified.",
+"approved for intrinsically safe and not intrinsically safe circuits up to 1000 V",
+"extremely resistant to voltage - CAT IV - 1000 V. Intrinsically safe energy pack NiMH battery or Li-battery",
  ],
  tags: ["ATEX", "CAT IV"],
  slug: "explosion-proof-digital-multimeter-ir-tester",
@@ -103,10 +104,10 @@ export const petroleumRefineryCategories: Category[] = [
  shortDescription:
 "Intrinsically safe insulation tester covering 1 kΩ to 2 TΩ with external voltage indication.",
  features: [
-"Range ~1 kΩ – 2 TΩ",
-"Test voltages 32 V / 100 V / 500 V",
-"External-voltage indication",
-"Warning LED for dangerous voltage",
+"Insulation resistance ranges from 1 kΩ to 2 TΩ with intrinsically safe IR tester.",
+"With test voltage of 32,100 and 500V.",
+"indication of external voltage and integrated voltage of capacitances",
+"clear LED indicator for dangerous voltage",
  ],
  tags: ["Intrinsically Safe"],
  slug: "insulation-tester",
@@ -121,10 +122,11 @@ export const petroleumRefineryCategories: Category[] = [
  shortDescription:
 "AC/DC clamp meter with power, energy and harmonic analysis, Bluetooth and PC software.",
  features: [
-"AC/DC V up to ~1000 V, I up to 2000 A AC / 3000 A DC",
-"Power, energy & power-factor measurement",
-"Harmonics up to ~25th order, THD-F / THD-R",
-"True inrush, Bluetooth and data recording",
+"AC and DC measurements. AC and DC voltage up to 1,000 V. Current: 2,000 AAC/ 3,000 ADC",
+"Power and energy measurements. Power values: W/VA/var, PF & DPF",
+"Harmonics up to the 25th order, THD-f & THD-r",
+"TrueInrush current measurement.",
+"Bluetooth interface and PC software. Data recording",
  ],
  tags: ["AC/DC", "Bluetooth"],
  slug: "clamp-on-power-meter",
@@ -139,10 +141,10 @@ export const petroleumRefineryCategories: Category[] = [
  shortDescription:
 "Professional thermal camera for electrical, mechanical and building thermographic inspection.",
  features: [
-"Detects thermal bridges, humidity & seepage",
-"Faulty contact and imbalance detection",
-"Motor overheating & lubrication issues",
-"Wide screen, focus-free field of view",
+"thermal audits fault detection: thermal bridges, seepage, presence of humidity",
+"electrical maintenance: detection of faulty contacts, unbalance, etc.",
+"mechanical maintenance: detection of wear points, motor overheating, lubrication problems, etc.",
+"display on a wide 2.8-inch screen with automatic brightness adjustment the field of view (38°x28°) is focus-free, which means that the image remains sharp whatever the distance",
  ],
  tags: ["Thermography"],
  slug: "thermal-imaging-camera",
@@ -156,17 +158,51 @@ export const petroleumRefineryCategories: Category[] = [
 export function PetroleumRefinerySection() {
  const [activeId, setActiveId] =
  useState<Category["id"]>("petroleum-refinery");
- const active = petroleumRefineryCategories.find((c) => c.id === activeId)!;
+ const [liveProducts, setLiveProducts] = useState<any[]>([]);
+ const [modalOpen, setModalOpen] = useState(false);
+ const [selectedProdTitle, setSelectedProdTitle] = useState("");
 
- const scrollToEnquiry = (subject: string) => {
- try {
- sessionStorage.setItem("enquirySubject", subject);
- } catch {
- /* ignore */
- }
- const el = document.getElementById("enquiry-form");
- if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+ const handleOpenModal = (title: string) => {
+   setSelectedProdTitle(title);
+   setModalOpen(true);
  };
+
+ useEffect(() => {
+   fetch("/api/products")
+     .then((r) => r.json())
+     .then((data) => {
+       if (Array.isArray(data)) setLiveProducts(data);
+     })
+     .catch((err) => console.error(err));
+ }, []);
+
+ const baseActive = petroleumRefineryCategories.find((c) => c.id === activeId)!;
+
+ const active = useMemo(() => {
+   const dbPetro = liveProducts.filter((p) => {
+     const pInd = Array.isArray(p.industries) ? p.industries : [];
+     return pInd.includes("Petroleum & Refinery") || (p.category && (p.category.toLowerCase().includes("petroleum") || p.category.toLowerCase().includes("refinery")));
+   }).map((p) => ({
+     id: p.id || p.slug,
+     title: p.name || p.title,
+     image: p.image || "/assets/product-placeholder.png",
+     category: p.category || "Petroleum Refinery",
+     brand: p.brand,
+     shortDescription: p.description || p.overview || "",
+     features: Array.isArray(p.features) ? p.features : [],
+     slug: p.slug || p.id,
+     quoteSubject: p.name || p.title,
+     imageAlt: p.name || p.title,
+   }));
+
+   const staticSlugs = new Set(baseActive.products.map((p) => p.slug || p.id));
+   const newPetro = dbPetro.filter((p) => !staticSlugs.has(p.slug) && !staticSlugs.has(p.id));
+
+   return {
+     ...baseActive,
+     products: [...baseActive.products, ...newPetro],
+   };
+ }, [baseActive, liveProducts]);
 
  return (
  <section className="bg-[#F7F9FC] px-6 py-8 md:py-10">
@@ -212,9 +248,16 @@ export function PetroleumRefinerySection() {
  key={active.id}
  products={active.products}
  categoryLabel={active.label}
- onQuote={(p) => scrollToEnquiry(`${p.quoteSubject} (${active.name})`)}
+ onQuote={(p) => handleOpenModal(p.title)}
  />
  </div>
+
+ <EnquiryModal
+    isOpen={modalOpen}
+    onClose={() => setModalOpen(false)}
+    productName={selectedProdTitle}
+    productCategory="Petroleum & Refinery"
+  />
  <style>{`
  @keyframes prsFadeUp {
  from { opacity: 0; transform: translateY(8px); }

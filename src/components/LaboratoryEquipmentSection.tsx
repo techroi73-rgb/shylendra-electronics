@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2 } from "lucide-react";
 import Autoplay from "embla-carousel-autoplay";
@@ -48,55 +48,36 @@ export const laboratoryEquipmentCategories: Category[] = [
       "Explore precision testing, measurement, calibration and diagnostic equipment for laboratory and industrial applications.",
     products: [
       {
-        id: "dissolved-gas-analyser",
-        title: "Dissolved Gas Analyser (DGA)",
-        image: dgaImg,
-        category: "Laboratory Equipment",
-        shortDescription:
-          "Portable DGA delivering accurate transformer oil analysis in around two minutes with guided sampling.",
-        features: [
-          "Accurate results in ~2 minutes",
-          "On-screen oil sampling & gas extraction guidance",
-          "Interference-free measurement of 9 gases",
-          "Built-in diagnostic tools & solubility library",
-        ],
-        tags: ["Transformer Oil", "Portable"],
-        slug: "dissolved-gas-analyser",
-        quoteSubject: "Dissolved Gas Analyser (DGA)",
-        imageAlt: "Portable Dissolved Gas Analyser instrument",
-      },
-      {
         id: "digital-storage-oscilloscope",
         title: "Digital Storage Oscilloscope (DSO)",
         image: dsoImg,
         category: "Laboratory Equipment",
         shortDescription:
-          "4-channel isolated DSO with 300 MHz bandwidth, 2.5 GS/s sampling and touchscreen operation.",
+          "4-channel isolated DSO with 300 MHz bandwidth, up to 2.5 GS/s sampling (100 GS/s in ETS zoom mode) and touchscreen Android-style graphical commands.",
         features: [
-          "Sampling up to 2.5 GS/s (100 GS/s in ETS zoom)",
-          "4 isolated channels, ~300 MHz bandwidth",
-          "~2,500 real acquisition points on screen",
-          "Touchscreen with graphical commands",
+          "Sampling rate of 2.5 GS/s in one-shot mode and max. 100 GS/s in ETS zoom mode.",
+          "4 Isolated channels with 300Mhz bandwidth",
+          "2,500 real acquisition points on screen - Vectors with interpolation",
+          "Touch screen – ANDROID-type icons and graphical commands – customizable channel colours",
         ],
-        tags: ["Bench", "Touchscreen"],
+        tags: ["Bench", "Touchscreen", "2.5 GS/s"],
         slug: "digital-storage-oscilloscope",
         quoteSubject: "Digital Storage Oscilloscope (DSO)",
-        imageAlt: "4-channel digital storage oscilloscope",
+        imageAlt: "4-channel digital storage oscilloscope with isolated channels",
       },
       {
         id: "handheld-multifunction-calibrator",
-        title: "Handheld Multifunction Calibrator",
+        title: "Handheld Multifunction Calibrators",
         image: hmcImg,
         category: "Laboratory Equipment",
         shortDescription:
-          "Rugged handheld calibrator that measures and simulates voltage, current, frequency, resistance and temperature.",
+          "Rugged handheld calibrator measuring and simulating DC voltage (50 mV–50 V), DC current (up to 50 mA), frequency, resistance, thermocouples and RTDs.",
         features: [
-          "DC voltage ~50 mV – 50 V, DC current up to ~50 mA",
-          "Measure & simulate V, I, frequency and resistance",
-          "Thermocouple & RTD support",
-          "Temperature range ~0 °C to 1820 °C",
+          "DC voltage of 50mV to 50 V and DC current with 50 mA.",
+          "Capability to Measure & Simulate DC Voltages, DC Current, Frequency, Resistance, Thermocouples & RTDs",
+          "By using thermocouple 0°C to 1820°C temperature can be measure",
         ],
-        tags: ["Portable", "Calibration"],
+        tags: ["Portable", "Calibration", "RTD/TC"],
         slug: "handheld-multifunction-calibrator",
         quoteSubject: "Handheld Multifunction Calibrator",
         imageAlt: "Handheld multifunction process calibrator",
@@ -107,17 +88,17 @@ export const laboratoryEquipmentCategories: Category[] = [
         image: hpmImg,
         category: "Laboratory Equipment",
         shortDescription:
-          "Top-of-range graphical multimeter with ~100k counts, IP67 protection and ~0.02% accuracy.",
+          "Top-of-range graphical multimeter with 100k-count display, IP67 protection, 70 × 52 mm LCD, 200 kHz bandwidth, 0.02% accuracy and wrong-input warning.",
         features: [
-          "~100k counts, ~100 kHz bandwidth",
-          "IP67 protection — dust & water projection",
-          "~70 × 52 mm LCD with secondary measurements",
-          "~0.02% accuracy with mis-connection audible alert",
+          "High-performance graphical Multimeter with 100k counts. IP67 protection against water projection and dust, ideal for outdoor conditions",
+          "Easy-to-read 70x52 mm LCD screen. Secondary measurements in addition to the main measurement to facilitate analysis.",
+          "Top-of-the-range specifications: 100 kcts, 200 kHz bandwidth and 0.02% accuracy",
+          "Audible alert when the cables are connected to the wrong inputs and automatic recognition of the function",
         ],
-        tags: ["IP67", "Graphical"],
+        tags: ["IP67", "100k Count", "0.02% Accuracy"],
         slug: "high-precision-multimeter",
         quoteSubject: "High Precision Multimeter",
-        imageAlt: "High precision graphical multimeter",
+        imageAlt: "High precision graphical multimeter with 100k counts",
       },
       {
         id: "oil-bdv-kit",
@@ -125,37 +106,89 @@ export const laboratoryEquipmentCategories: Category[] = [
         image: bdvImg,
         category: "Laboratory Equipment",
         shortDescription:
-          "Fully automatic microprocessor-based oil breakdown voltage kit with output up to ~100 kV.",
+          "Fully automatic microprocessor-based 100 kV transformer oil breakdown voltage test kit with variable rise rate and built-in thermal printer.",
         features: [
-          "Automatic microprocessor-based BDV testing",
-          "Output voltage up to ~100 kV",
-          "User-variable voltage rise rate",
-          "Pre-programmed standards & inbuilt thermal printer",
+          "Fully automatic microprocessor based Oil BDV kit.",
+          "Output voltage of 100kV, with user variable voltage rise rate.",
+          "Preprogramed international test standards and with customized test sequences.",
+          "In built thermal printer facility",
         ],
-        tags: ["Automatic", "Transformer Oil"],
-        slug: "oil-bdv-kit",
+        tags: ["Automatic", "100 kV", "Transformer Oil"],
+        slug: "oil-bdv-test-kit",
         quoteSubject: "Oil BDV Kit",
-        imageAlt: "Automatic Oil BDV test kit",
+        imageAlt: "Automatic 100 kV Oil BDV test kit",
+      },
+      {
+        id: "dissolved-gas-analyser",
+        title: "Dissolved Gas Analyser (DGA)",
+        image: dgaImg,
+        category: "Laboratory Equipment",
+        shortDescription:
+          "Portable DGA delivering results in approximately 2 minutes with on-screen oil sampling guidance, 9-gas measurement and built-in diagnostic tools.",
+        features: [
+          "Accurate results in just 2 minutes also with On-screen oil sampling and gas extraction instructions.",
+          "Interference-free measurement of all nine gases",
+          "Intuitive step-by-step on-screen operation. Built-in diagnostic tools and solubility coefficients for all common insulating oils",
+        ],
+        tags: ["Transformer Oil", "Portable", "9 Gases"],
+        slug: "dissolved-gas-analyser",
+        quoteSubject: "Dissolved Gas Analyser (DGA)",
+        imageAlt: "Portable 9-gas Dissolved Gas Analyser instrument",
       },
     ],
   },
 ];
 
 import { AnimatedIndustryBanner } from "./AnimatedIndustryBanner";
+import { EnquiryModal } from "./EnquiryModal";
 
 export function LaboratoryEquipmentSection({ stackList = false }: { stackList?: boolean } = {}) {
   const [activeId] = useState<Category["id"]>("laboratory-equipment");
+  const [liveProducts, setLiveProducts] = useState<any[]>([]);
 
-  const active = laboratoryEquipmentCategories.find((c) => c.id === activeId)!;
+  useEffect(() => {
+    fetch("/api/products")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data)) setLiveProducts(data);
+      })
+      .catch((err) => console.error(err));
+  }, []);
 
-  const scrollToEnquiry = (subject: string) => {
-    try {
-      sessionStorage.setItem("enquirySubject", subject);
-    } catch {
-      /* ignore */
-    }
-    const el = document.getElementById("enquiry-form");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  const baseActive = laboratoryEquipmentCategories.find((c) => c.id === activeId)!;
+
+  const active = useMemo(() => {
+    const dbLab = liveProducts.filter((p) => {
+      const pInd = Array.isArray(p.industries) ? p.industries : [];
+      return pInd.includes("Laboratory Equipment") || (p.category && p.category.toLowerCase().includes("lab"));
+    }).map((p) => ({
+      id: p.id || p.slug,
+      title: p.name || p.title,
+      image: p.image || "/assets/product-placeholder.png",
+      category: p.category || "Laboratory Equipment",
+      brand: p.brand,
+      shortDescription: p.description || p.overview || "",
+      features: Array.isArray(p.features) ? p.features : [],
+      slug: p.slug || p.id,
+      quoteSubject: p.name || p.title,
+      imageAlt: p.name || p.title,
+    }));
+
+    const staticSlugs = new Set(baseActive.products.map((p) => p.slug || p.id));
+    const newLab = dbLab.filter((p) => !staticSlugs.has(p.slug) && !staticSlugs.has(p.id));
+
+    return {
+      ...baseActive,
+      products: [...baseActive.products, ...newLab],
+    };
+  }, [baseActive, liveProducts]);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedProdTitle, setSelectedProdTitle] = useState("");
+
+  const handleOpenModal = (subject: string) => {
+    setSelectedProdTitle(subject);
+    setModalOpen(true);
   };
 
   return (
@@ -204,10 +237,17 @@ export function LaboratoryEquipmentSection({ stackList = false }: { stackList?: 
           categoryLabel={active.label}
           stackList={stackList}
           onQuote={(p) =>
-            scrollToEnquiry(`${p.quoteSubject} (${active.name})`)
+            handleOpenModal(p.title)
           }
         />
       </div>
+
+      <EnquiryModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        productName={selectedProdTitle}
+        productCategory="Laboratory Equipment"
+      />
       <style>{`
         @keyframes lesFadeUp {
           from { opacity: 0; transform: translateY(8px); }

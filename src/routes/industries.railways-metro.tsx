@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteLayout } from "../components/layout/SiteLayout";
+import { PageHero } from "../components/PageHero";
 import { RailwaySectorSection } from "../components/RailwaySectorSection";
+
+import heroRailwaysMetro from "../assets/hero-railways-metro.png";
 
 export const Route = createFileRoute("/industries/railways-metro")({
   head: () => ({
@@ -28,6 +31,17 @@ export const Route = createFileRoute("/industries/railways-metro")({
 function RailwaysMetroPage() {
   return (
     <SiteLayout>
+      <PageHero
+        bgImage={heroRailwaysMetro}
+        eyebrow="Industry Sector"
+        title="Railways & Metro Testing Solutions"
+        description="Specialized test and measurement instruments for metro railways and railway applications — third-rail, OHE, signalling, insulation and earthing."
+        crumbs={[
+          { label: "Home", to: "/" },
+          { label: "Industries", to: "/industries" },
+          { label: "Railways & Metro" },
+        ]}
+      />
       <RailwaySectorSection />
     </SiteLayout>
   );

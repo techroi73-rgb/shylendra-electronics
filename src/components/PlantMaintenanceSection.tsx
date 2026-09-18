@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Wrench } from "lucide-react";
 import { AnimatedIndustryBanner } from "./AnimatedIndustryBanner";
+import { EnquiryModal } from "./EnquiryModal";
 
 import bannerAsset from "../assets/plant-maintenance-banner.jpg";
 import vatImg from "../assets/product-pm-vat.png";
@@ -48,10 +49,10 @@ export const plantMaintenanceCategories: Category[] = [
  shortDescription:
 "Essential tool for electricians to confirm the absence of voltage before working on installations up to ~1000 V.",
  features: [
-"Compliant with IEC 61243-3",
-"CAT IV suitable, indoor & outdoor use",
-"Comprehensive circuit, supply & lead autotest",
-"Stray-voltage detection support",
+"Essential tool for electricians to check that no voltage is present before working on any electrical installation connected to the network.",
+"Compliant with IEC 61243-3, it can be used to work on any 1,000 V CAT IV, indoors or outdoors.",
+"The comprehensive Autotest checks the electrical circuits, the power supply, the displays and the condition of the measurement leads.",
+"Stray voltage detection",
  ],
  tags: ["CAT IV", "IEC 61243-3"],
  slug: "voltage-absence-tester",
@@ -66,11 +67,11 @@ export const plantMaintenanceCategories: Category[] = [
  shortDescription:
 "Two-in-one clamp meter and DMM measuring leakage from ~30 µA up to 2000 A AC / 3000 A DC.",
  features: [
-"Leakage current from ~30 µA to 100 A AC",
-"Up to ~2000 A AC / 3000 A DC current",
-"AC/DC voltage measurement up to ~1000 V",
-"50/60 Hz anti-harmonic filter & true inrush",
-"Data recording & backlit display",
+"Current: 30 µA to 100 A AC. 10,000-count backlit display",
+"50/60 Hz anti-harmonic filter",
+"Current: 2,000 A AC/ 3,000 ADC. AC and DC voltage up to 1,000 V.",
+"TrueInrush current measurement. 2 in 1 clamp meter + Digital Multimeter",
+"Data recording",
  ],
  tags: ["Clamp + DMM", "True Inrush"],
  slug: "high-current-leakage-clamp-meter",
@@ -79,16 +80,16 @@ export const plantMaintenanceCategories: Category[] = [
  },
  {
  id: "ir-thermometer",
- title: "IR Thermometer",
+ title: "IR Thermometers",
  image: irImg,
  category: "Plant Maintenance",
  shortDescription:
 "Rugged IP65 infrared thermometer with dual-laser sighting for precise non-contact measurements.",
  features: [
-"Range ~-35°C to +450°C",
-"Configurable high & low alarms",
-"IP65 ingress protection",
-"Dual-laser sight for precise targeting",
+"Wide dynamic range for measurement: -35 °C to +450 °C",
+"Configurable high and low alarms. IP65 ingress protection",
+"Excellent metrological performance",
+"Dual LASER sight for precise targeting of the test area",
  ],
  tags: ["IP65", "Dual Laser"],
  slug: "ir-thermometer",
@@ -103,11 +104,11 @@ export const plantMaintenanceCategories: Category[] = [
  shortDescription:
 "Multifunction electrical safety tester with 2- and 4-wire continuity, insulation, RCD and voltage-drop testing.",
  features: [
-"2-wire & 4-wire continuity (0.1 / 0.2 / 10 A)",
-"Insulation-resistance & voltage-drop tests",
-"RCD testing: AC, A, B, B+, F, EV",
-"Customizable automatic test sequences",
-"Pass/fail sticker & auto result printing",
+"2-wire/4-wire continuity, 0.1 A, 0.2 A, 10 A; voltage drop ΔU, 25 A.",
+"5 kV Dielectric test, Insulation resistance of 50 GΩ, continuity 25 A.",
+"Testing of RCD types A, AC, B, B+, F and EV.",
+"Customizable automatic test sequence with Automatic printing of Pass/Fail sticker.",
+"1 USB-B port and 2 USB-A ports, Wifi communication, Storage of up to 100,000 tests.",
  ],
  tags: ["Multifunction", "Auto Sequence"],
  slug: "multitester-machine-electrical-tester",
@@ -122,11 +123,10 @@ export const plantMaintenanceCategories: Category[] = [
  shortDescription:
 "Portable installation tester covering earth, insulation, continuity and RCD measurements with Android reporting.",
  features: [
-"Earth measurement (stake & loop methods)",
-"Insulation-resistance & continuity (~0.2 A)",
-"RCD current and trip-time measurement",
-"Automatic test sequences",
-"Android app support for report generation",
+"Earth measurement by stake and loop methods",
+"Insulation testing. Continuity measurement at 0.2A",
+"RCD testing: current and trip time",
+"Automatic test sequences. ANDROID application for report generation",
  ],
  tags: ["Portable", "Android App"],
  slug: "installation-tester",
@@ -140,17 +140,52 @@ export const plantMaintenanceCategories: Category[] = [
 export function PlantMaintenanceSection() {
  const [activeId, setActiveId] =
  useState<Category["id"]>("plant-maintenance");
- const active = plantMaintenanceCategories.find((c) => c.id === activeId)!;
+ const [liveProducts, setLiveProducts] = useState<any[]>([]);
 
- const scrollToEnquiry = (subject: string) => {
- try {
- sessionStorage.setItem("enquirySubject", subject);
- } catch {
- /* ignore */
- }
- const el = document.getElementById("enquiry-form");
- if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
- };
+ useEffect(() => {
+   fetch("/api/products")
+     .then((r) => r.json())
+     .then((data) => {
+       if (Array.isArray(data)) setLiveProducts(data);
+     })
+     .catch((err) => console.error(err));
+ }, []);
+
+ const baseActive = plantMaintenanceCategories.find((c) => c.id === activeId)!;
+
+ const active = useMemo(() => {
+   const dbPlant = liveProducts.filter((p) => {
+     const pInd = Array.isArray(p.industries) ? p.industries : [];
+     return pInd.includes("Plant Maintenance") || (p.category && (p.category.toLowerCase().includes("plant") || p.category.toLowerCase().includes("maintenance")));
+   }).map((p) => ({
+     id: p.id || p.slug,
+     title: p.name || p.title,
+     image: p.image || "/assets/product-placeholder.png",
+     category: p.category || "Plant Maintenance",
+     brand: p.brand,
+     shortDescription: p.description || p.overview || "",
+     features: Array.isArray(p.features) ? p.features : [],
+     slug: p.slug || p.id,
+     quoteSubject: p.name || p.title,
+     imageAlt: p.name || p.title,
+   }));
+
+   const staticSlugs = new Set(baseActive.products.map((p) => p.slug || p.id));
+   const newPlant = dbPlant.filter((p) => !staticSlugs.has(p.slug) && !staticSlugs.has(p.id));
+
+   return {
+     ...baseActive,
+     products: [...baseActive.products, ...newPlant],
+   };
+ }, [baseActive, liveProducts]);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedProdTitle, setSelectedProdTitle] = useState("");
+
+  const handleOpenModal = (subject: string) => {
+    setSelectedProdTitle(subject);
+    setModalOpen(true);
+  };
 
  return (
  <section className="bg-[#F7F9FC] px-6 py-8 md:py-10">
@@ -196,9 +231,17 @@ export function PlantMaintenanceSection() {
  key={active.id}
  products={active.products}
  categoryLabel={active.label}
- onQuote={(p) => scrollToEnquiry(`${p.quoteSubject} (${active.name})`)}
+ onQuote={(p) => handleOpenModal(p.title)}
  />
  </div>
+
+ <EnquiryModal
+    isOpen={modalOpen}
+    onClose={() => setModalOpen(false)}
+    productName={selectedProdTitle}
+    productCategory="Plant Maintenance"
+  />
+
  <style>{`
  @keyframes pmsFadeUp {
  from { opacity: 0; transform: translateY(8px); }

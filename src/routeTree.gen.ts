@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BrandsRouteImport } from './routes/brands'
 import { Route as CareersRouteImport } from './routes/careers'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -26,17 +27,10 @@ import { Route as IndustriesPlantMaintenanceRouteImport } from './routes/industr
 import { Route as IndustriesPowerSectorRouteImport } from './routes/industries.power-sector'
 import { Route as IndustriesRailwaysMetroRouteImport } from './routes/industries.railways-metro'
 import { Route as IndustriesSafetyAuditsRouteImport } from './routes/industries.safety-audits'
+import { Route as IndustriesSpecialSolutionsRouteImport } from './routes/industries.special-solutions'
 import { Route as IndustriesSubstationsRouteImport } from './routes/industries.substations'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 import { Route as ProjectsSlugRouteImport } from './routes/projects.$slug'
-import { Route as ServicesIndexRouteImport } from './routes/services.index'
-import { Route as ServicesCalibrationRouteImport } from './routes/services.calibration'
-import { Route as ServicesConsultationRouteImport } from './routes/services.consultation'
-import { Route as ServicesDemonstrationRouteImport } from './routes/services.demonstration'
-import { Route as ServicesElectricalTestingRouteImport } from './routes/services.electrical-testing'
-import { Route as ServicesInstallationRouteImport } from './routes/services.installation'
-import { Route as ServicesTestLabSetupRouteImport } from './routes/services.test-lab-setup'
-import { Route as ServicesWorkBenchesRouteImport } from './routes/services.work-benches'
 import { Route as IndustriesPowerSectorDistributionRouteImport } from './routes/industries.power-sector.distribution'
 import { Route as IndustriesPowerSectorGeneratingPlantRouteImport } from './routes/industries.power-sector.generating-plant'
 import { Route as IndustriesPowerSectorTransmissionSegmentRouteImport } from './routes/industries.power-sector.transmission-segment'
@@ -51,6 +45,11 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BrandsRoute = BrandsRouteImport.update({
@@ -130,6 +129,12 @@ const IndustriesSafetyAuditsRoute = IndustriesSafetyAuditsRouteImport.update({
   path: '/industries/safety-audits',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IndustriesSpecialSolutionsRoute =
+  IndustriesSpecialSolutionsRouteImport.update({
+    id: '/industries/special-solutions',
+    path: '/industries/special-solutions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const IndustriesSubstationsRoute = IndustriesSubstationsRouteImport.update({
   id: '/industries/substations',
   path: '/industries/substations',
@@ -144,47 +149,6 @@ const ProjectsSlugRoute = ProjectsSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
   getParentRoute: () => ProjectsRoute,
-} as any)
-const ServicesIndexRoute = ServicesIndexRouteImport.update({
-  id: '/services/',
-  path: '/services/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ServicesCalibrationRoute = ServicesCalibrationRouteImport.update({
-  id: '/services/calibration',
-  path: '/services/calibration',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ServicesConsultationRoute = ServicesConsultationRouteImport.update({
-  id: '/services/consultation',
-  path: '/services/consultation',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ServicesDemonstrationRoute = ServicesDemonstrationRouteImport.update({
-  id: '/services/demonstration',
-  path: '/services/demonstration',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ServicesElectricalTestingRoute =
-  ServicesElectricalTestingRouteImport.update({
-    id: '/services/electrical-testing',
-    path: '/services/electrical-testing',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ServicesInstallationRoute = ServicesInstallationRouteImport.update({
-  id: '/services/installation',
-  path: '/services/installation',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ServicesTestLabSetupRoute = ServicesTestLabSetupRouteImport.update({
-  id: '/services/test-lab-setup',
-  path: '/services/test-lab-setup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ServicesWorkBenchesRoute = ServicesWorkBenchesRouteImport.update({
-  id: '/services/work-benches',
-  path: '/services/work-benches',
-  getParentRoute: () => rootRouteImport,
 } as any)
 const IndustriesPowerSectorDistributionRoute =
   IndustriesPowerSectorDistributionRouteImport.update({
@@ -220,6 +184,7 @@ const IndustriesRailwaysMetroRailwayApplicationRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/admin': typeof AdminRoute
   '/brands': typeof BrandsRoute
   '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
@@ -234,18 +199,11 @@ export interface FileRoutesByFullPath {
   '/industries/power-sector': typeof IndustriesPowerSectorRouteWithChildren
   '/industries/railways-metro': typeof IndustriesRailwaysMetroRouteWithChildren
   '/industries/safety-audits': typeof IndustriesSafetyAuditsRoute
+  '/industries/special-solutions': typeof IndustriesSpecialSolutionsRoute
   '/industries/substations': typeof IndustriesSubstationsRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/projects/$slug': typeof ProjectsSlugRoute
-  '/services/calibration': typeof ServicesCalibrationRoute
-  '/services/consultation': typeof ServicesConsultationRoute
-  '/services/demonstration': typeof ServicesDemonstrationRoute
-  '/services/electrical-testing': typeof ServicesElectricalTestingRoute
-  '/services/installation': typeof ServicesInstallationRoute
-  '/services/test-lab-setup': typeof ServicesTestLabSetupRoute
-  '/services/work-benches': typeof ServicesWorkBenchesRoute
   '/industries/': typeof IndustriesIndexRoute
-  '/services/': typeof ServicesIndexRoute
   '/industries/power-sector/distribution': typeof IndustriesPowerSectorDistributionRoute
   '/industries/power-sector/generating-plant': typeof IndustriesPowerSectorGeneratingPlantRoute
   '/industries/power-sector/transmission-segment': typeof IndustriesPowerSectorTransmissionSegmentRoute
@@ -255,6 +213,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/admin': typeof AdminRoute
   '/brands': typeof BrandsRoute
   '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
@@ -269,18 +228,11 @@ export interface FileRoutesByTo {
   '/industries/power-sector': typeof IndustriesPowerSectorRouteWithChildren
   '/industries/railways-metro': typeof IndustriesRailwaysMetroRouteWithChildren
   '/industries/safety-audits': typeof IndustriesSafetyAuditsRoute
+  '/industries/special-solutions': typeof IndustriesSpecialSolutionsRoute
   '/industries/substations': typeof IndustriesSubstationsRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/projects/$slug': typeof ProjectsSlugRoute
-  '/services/calibration': typeof ServicesCalibrationRoute
-  '/services/consultation': typeof ServicesConsultationRoute
-  '/services/demonstration': typeof ServicesDemonstrationRoute
-  '/services/electrical-testing': typeof ServicesElectricalTestingRoute
-  '/services/installation': typeof ServicesInstallationRoute
-  '/services/test-lab-setup': typeof ServicesTestLabSetupRoute
-  '/services/work-benches': typeof ServicesWorkBenchesRoute
   '/industries': typeof IndustriesIndexRoute
-  '/services': typeof ServicesIndexRoute
   '/industries/power-sector/distribution': typeof IndustriesPowerSectorDistributionRoute
   '/industries/power-sector/generating-plant': typeof IndustriesPowerSectorGeneratingPlantRoute
   '/industries/power-sector/transmission-segment': typeof IndustriesPowerSectorTransmissionSegmentRoute
@@ -291,6 +243,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/admin': typeof AdminRoute
   '/brands': typeof BrandsRoute
   '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
@@ -305,18 +258,11 @@ export interface FileRoutesById {
   '/industries/power-sector': typeof IndustriesPowerSectorRouteWithChildren
   '/industries/railways-metro': typeof IndustriesRailwaysMetroRouteWithChildren
   '/industries/safety-audits': typeof IndustriesSafetyAuditsRoute
+  '/industries/special-solutions': typeof IndustriesSpecialSolutionsRoute
   '/industries/substations': typeof IndustriesSubstationsRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/projects/$slug': typeof ProjectsSlugRoute
-  '/services/calibration': typeof ServicesCalibrationRoute
-  '/services/consultation': typeof ServicesConsultationRoute
-  '/services/demonstration': typeof ServicesDemonstrationRoute
-  '/services/electrical-testing': typeof ServicesElectricalTestingRoute
-  '/services/installation': typeof ServicesInstallationRoute
-  '/services/test-lab-setup': typeof ServicesTestLabSetupRoute
-  '/services/work-benches': typeof ServicesWorkBenchesRoute
   '/industries/': typeof IndustriesIndexRoute
-  '/services/': typeof ServicesIndexRoute
   '/industries/power-sector/distribution': typeof IndustriesPowerSectorDistributionRoute
   '/industries/power-sector/generating-plant': typeof IndustriesPowerSectorGeneratingPlantRoute
   '/industries/power-sector/transmission-segment': typeof IndustriesPowerSectorTransmissionSegmentRoute
@@ -328,6 +274,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/admin'
     | '/brands'
     | '/careers'
     | '/contact'
@@ -342,18 +289,11 @@ export interface FileRouteTypes {
     | '/industries/power-sector'
     | '/industries/railways-metro'
     | '/industries/safety-audits'
+    | '/industries/special-solutions'
     | '/industries/substations'
     | '/products/$slug'
     | '/projects/$slug'
-    | '/services/calibration'
-    | '/services/consultation'
-    | '/services/demonstration'
-    | '/services/electrical-testing'
-    | '/services/installation'
-    | '/services/test-lab-setup'
-    | '/services/work-benches'
     | '/industries/'
-    | '/services/'
     | '/industries/power-sector/distribution'
     | '/industries/power-sector/generating-plant'
     | '/industries/power-sector/transmission-segment'
@@ -363,6 +303,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/admin'
     | '/brands'
     | '/careers'
     | '/contact'
@@ -377,18 +318,11 @@ export interface FileRouteTypes {
     | '/industries/power-sector'
     | '/industries/railways-metro'
     | '/industries/safety-audits'
+    | '/industries/special-solutions'
     | '/industries/substations'
     | '/products/$slug'
     | '/projects/$slug'
-    | '/services/calibration'
-    | '/services/consultation'
-    | '/services/demonstration'
-    | '/services/electrical-testing'
-    | '/services/installation'
-    | '/services/test-lab-setup'
-    | '/services/work-benches'
     | '/industries'
-    | '/services'
     | '/industries/power-sector/distribution'
     | '/industries/power-sector/generating-plant'
     | '/industries/power-sector/transmission-segment'
@@ -398,6 +332,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/admin'
     | '/brands'
     | '/careers'
     | '/contact'
@@ -412,18 +347,11 @@ export interface FileRouteTypes {
     | '/industries/power-sector'
     | '/industries/railways-metro'
     | '/industries/safety-audits'
+    | '/industries/special-solutions'
     | '/industries/substations'
     | '/products/$slug'
     | '/projects/$slug'
-    | '/services/calibration'
-    | '/services/consultation'
-    | '/services/demonstration'
-    | '/services/electrical-testing'
-    | '/services/installation'
-    | '/services/test-lab-setup'
-    | '/services/work-benches'
     | '/industries/'
-    | '/services/'
     | '/industries/power-sector/distribution'
     | '/industries/power-sector/generating-plant'
     | '/industries/power-sector/transmission-segment'
@@ -434,6 +362,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  AdminRoute: typeof AdminRoute
   BrandsRoute: typeof BrandsRoute
   CareersRoute: typeof CareersRoute
   ContactRoute: typeof ContactRoute
@@ -448,16 +377,9 @@ export interface RootRouteChildren {
   IndustriesPowerSectorRoute: typeof IndustriesPowerSectorRouteWithChildren
   IndustriesRailwaysMetroRoute: typeof IndustriesRailwaysMetroRouteWithChildren
   IndustriesSafetyAuditsRoute: typeof IndustriesSafetyAuditsRoute
+  IndustriesSpecialSolutionsRoute: typeof IndustriesSpecialSolutionsRoute
   IndustriesSubstationsRoute: typeof IndustriesSubstationsRoute
-  ServicesCalibrationRoute: typeof ServicesCalibrationRoute
-  ServicesConsultationRoute: typeof ServicesConsultationRoute
-  ServicesDemonstrationRoute: typeof ServicesDemonstrationRoute
-  ServicesElectricalTestingRoute: typeof ServicesElectricalTestingRoute
-  ServicesInstallationRoute: typeof ServicesInstallationRoute
-  ServicesTestLabSetupRoute: typeof ServicesTestLabSetupRoute
-  ServicesWorkBenchesRoute: typeof ServicesWorkBenchesRoute
   IndustriesIndexRoute: typeof IndustriesIndexRoute
-  ServicesIndexRoute: typeof ServicesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -474,6 +396,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/brands': {
@@ -581,6 +510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndustriesSafetyAuditsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/industries/special-solutions': {
+      id: '/industries/special-solutions'
+      path: '/industries/special-solutions'
+      fullPath: '/industries/special-solutions'
+      preLoaderRoute: typeof IndustriesSpecialSolutionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/industries/substations': {
       id: '/industries/substations'
       path: '/industries/substations'
@@ -601,62 +537,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/projects/$slug'
       preLoaderRoute: typeof ProjectsSlugRouteImport
       parentRoute: typeof ProjectsRoute
-    }
-    '/services/': {
-      id: '/services/'
-      path: '/services'
-      fullPath: '/services/'
-      preLoaderRoute: typeof ServicesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/services/calibration': {
-      id: '/services/calibration'
-      path: '/services/calibration'
-      fullPath: '/services/calibration'
-      preLoaderRoute: typeof ServicesCalibrationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/services/consultation': {
-      id: '/services/consultation'
-      path: '/services/consultation'
-      fullPath: '/services/consultation'
-      preLoaderRoute: typeof ServicesConsultationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/services/demonstration': {
-      id: '/services/demonstration'
-      path: '/services/demonstration'
-      fullPath: '/services/demonstration'
-      preLoaderRoute: typeof ServicesDemonstrationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/services/electrical-testing': {
-      id: '/services/electrical-testing'
-      path: '/services/electrical-testing'
-      fullPath: '/services/electrical-testing'
-      preLoaderRoute: typeof ServicesElectricalTestingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/services/installation': {
-      id: '/services/installation'
-      path: '/services/installation'
-      fullPath: '/services/installation'
-      preLoaderRoute: typeof ServicesInstallationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/services/test-lab-setup': {
-      id: '/services/test-lab-setup'
-      path: '/services/test-lab-setup'
-      fullPath: '/services/test-lab-setup'
-      preLoaderRoute: typeof ServicesTestLabSetupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/services/work-benches': {
-      id: '/services/work-benches'
-      path: '/services/work-benches'
-      fullPath: '/services/work-benches'
-      preLoaderRoute: typeof ServicesWorkBenchesRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/industries/power-sector/distribution': {
       id: '/industries/power-sector/distribution'
@@ -761,6 +641,7 @@ const IndustriesRailwaysMetroRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  AdminRoute: AdminRoute,
   BrandsRoute: BrandsRoute,
   CareersRoute: CareersRoute,
   ContactRoute: ContactRoute,
@@ -775,16 +656,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndustriesPowerSectorRoute: IndustriesPowerSectorRouteWithChildren,
   IndustriesRailwaysMetroRoute: IndustriesRailwaysMetroRouteWithChildren,
   IndustriesSafetyAuditsRoute: IndustriesSafetyAuditsRoute,
+  IndustriesSpecialSolutionsRoute: IndustriesSpecialSolutionsRoute,
   IndustriesSubstationsRoute: IndustriesSubstationsRoute,
-  ServicesCalibrationRoute: ServicesCalibrationRoute,
-  ServicesConsultationRoute: ServicesConsultationRoute,
-  ServicesDemonstrationRoute: ServicesDemonstrationRoute,
-  ServicesElectricalTestingRoute: ServicesElectricalTestingRoute,
-  ServicesInstallationRoute: ServicesInstallationRoute,
-  ServicesTestLabSetupRoute: ServicesTestLabSetupRoute,
-  ServicesWorkBenchesRoute: ServicesWorkBenchesRoute,
   IndustriesIndexRoute: IndustriesIndexRoute,
-  ServicesIndexRoute: ServicesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

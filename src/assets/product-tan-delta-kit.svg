@@ -1,0 +1,145 @@
+<svg width="1200" height="960" viewBox="0 0 1200 960" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Metallic & Instrument Gradients -->
+    <linearGradient id="lidGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#EFF2F5"/>
+      <stop offset="30%" stop-color="#DCE1E6"/>
+      <stop offset="70%" stop-color="#C5CCD3"/>
+      <stop offset="100%" stop-color="#AEC3D0"/>
+    </linearGradient>
+    <linearGradient id="lidInside" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="silverPanel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#EDF2F7"/>
+      <stop offset="100%" stop-color="#CBD5E0"/>
+    </linearGradient>
+    <linearGradient id="bluePanel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2B6CB0"/>
+      <stop offset="40%" stop-color="#2B5CA0"/>
+      <stop offset="100%" stop-color="#1A4980"/>
+    </linearGradient>
+    <linearGradient id="handleMetal" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1A202C"/>
+      <stop offset="30%" stop-color="#4A5568"/>
+      <stop offset="70%" stop-color="#2D3748"/>
+      <stop offset="100%" stop-color="#1A202C"/>
+    </linearGradient>
+    <linearGradient id="screenGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0F9FF"/>
+      <stop offset="100%" stop-color="#E0F2FE"/>
+    </linearGradient>
+    <linearGradient id="knobGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#CBD5E0"/>
+    </linearGradient>
+
+    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="20" stdDeviation="15" flood-color="#061A30" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#dropShadow)">
+    <!-- 1. OPEN TOP HINGED SILVER LID -->
+    <polygon points="190,160 1010,160 1010,380 190,380" fill="url(#lidGradient)" stroke="#8A929A" stroke-width="4"/>
+    <!-- Lid Corner Guards -->
+    <rect x="190" y="160" width="50" height="50" fill="#1A4980" rx="3"/>
+    <rect x="960" y="160" width="50" height="50" fill="#1A4980" rx="3"/>
+    <!-- Lid Inside Bed -->
+    <polygon points="220,190 980,190 980,360 220,360" fill="url(#lidInside)" stroke="#CBD5E0" stroke-width="3"/>
+    <!-- Top Central Black Latch -->
+    <rect x="570" y="125" width="60" height="45" rx="6" fill="#1A202C" stroke="#4A5568" stroke-width="2"/>
+    <rect x="585" y="145" width="30" height="12" rx="3" fill="#718096"/>
+    <!-- Hinges -->
+    <rect x="340" y="370" width="50" height="20" rx="4" fill="#4A5568"/>
+    <rect x="810" y="370" width="50" height="20" rx="4" fill="#4A5568"/>
+
+    <!-- 2. MAIN INSTRUMENT CASE BODY -->
+    <rect x="170" y="380" width="860" height="440" rx="12" fill="#D5DADF" stroke="#9AA2A9" stroke-width="4"/>
+    <!-- Left & Right Blue Bumpers -->
+    <rect x="170" y="380" width="45" height="55" fill="#1A4980" rx="4"/>
+    <rect x="170" y="765" width="45" height="55" fill="#1A4980" rx="4"/>
+    <rect x="985" y="380" width="45" height="55" fill="#1A4980" rx="4"/>
+    <rect x="985" y="765" width="45" height="55" fill="#1A4980" rx="4"/>
+
+    <!-- HEAVY DUTY SIDE HANDLES -->
+    <path d="M170,470 C100,470 100,710 170,710" fill="none" stroke="url(#handleMetal)" stroke-width="34" stroke-linecap="round"/>
+    <path d="M170,470 C104,470 104,710 170,710" fill="none" stroke="#4A5568" stroke-width="6" stroke-linecap="round"/>
+    <path d="M1030,470 C1100,470 1100,710 1030,710" fill="none" stroke="url(#handleMetal)" stroke-width="34" stroke-linecap="round"/>
+    <path d="M1030,470 C1096,470 1096,710 1030,710" fill="none" stroke="#4A5568" stroke-width="6" stroke-linecap="round"/>
+
+    <!-- FRONT CONTROL PANEL -->
+    <!-- Upper Silver Strip -->
+    <rect x="215" y="395" width="770" height="100" fill="url(#silverPanel)" stroke="#CBD5E0" stroke-width="2"/>
+    <!-- Lower Deep Blue Panel -->
+    <rect x="215" y="495" width="770" height="310" fill="url(#bluePanel)" stroke="#1A365D" stroke-width="2"/>
+
+    <!-- BRANDING & LOGOS -->
+    <text x="250" y="448" font-family="Arial, sans-serif" font-weight="900" font-size="34" fill="#1A4980" font-style="italic">isa</text>
+    <polygon points="302,426 322,448 302,448" fill="#E53E3E"/>
+    <text x="430" y="435" font-family="Arial, sans-serif" font-weight="800" font-size="20" fill="#2D3748" letter-spacing="2">CIRCUIT BREAKER ANALYZER</text>
+    <text x="430" y="475" font-family="Arial, sans-serif" font-weight="900" font-size="36" fill="#1A4980" letter-spacing="3">CBA 1000</text>
+
+    <!-- LCD GRAPHICAL DISPLAY SCREEN -->
+    <rect x="410" y="525" width="340" height="210" rx="8" fill="#1A202C" stroke="#718096" stroke-width="4"/>
+    <rect x="422" y="537" width="316" height="186" rx="4" fill="url(#screenGlow)"/>
+    <rect x="422" y="537" width="316" height="32" fill="#2B6CB0"/>
+    <text x="435" y="559" font-family="Arial, sans-serif" font-weight="800" font-size="15" fill="#FFFFFF">CBA 1000 — HIGH PRECISION TEST</text>
+    
+    <!-- Crisp Vector Measurement Waveforms -->
+    <path d="M440,640 Q470,580 500,640 T560,640 T620,580 T680,640" fill="none" stroke="#00C8FF" stroke-width="3"/>
+    <path d="M440,680 Q480,720 520,680 T600,680 T680,720" fill="none" stroke="#E53E3E" stroke-width="2.5"/>
+    <text x="440" y="595" font-family="monospace" font-weight="700" font-size="13" fill="#2B6CB0">TIMING CLOSE: 42.5 ms  OPEN: 28.1 ms</text>
+    <text x="440" y="615" font-family="monospace" font-weight="700" font-size="13" fill="#2D3748">MICRO-OHMMETER: 120.4 uOhm (200A)</text>
+
+    <!-- KEYPAD & BUTTON GRID -->
+    <rect x="780" y="525" width="180" height="210" rx="6" fill="#203A58" stroke="#2B6CB0" stroke-width="2"/>
+    <g fill="#EDF2F7" stroke="#CBD5E0" stroke-width="2" font-family="Arial, sans-serif" font-weight="800" font-size="15" text-anchor="middle">
+      <rect x="795" y="540" width="34" height="34" rx="4"/><text x="812" y="562" fill="#2D3748">7</text>
+      <rect x="838" y="540" width="34" height="34" rx="4"/><text x="855" y="562" fill="#2D3748">8</text>
+      <rect x="881" y="540" width="34" height="34" rx="4"/><text x="898" y="562" fill="#2D3748">9</text>
+      <rect x="924" y="540" width="34" height="34" rx="4" fill="#E53E3E"/><text x="941" y="562" fill="#FFF">ESC</text>
+      
+      <rect x="795" y="584" width="34" height="34" rx="4"/><text x="812" y="606" fill="#2D3748">4</text>
+      <rect x="838" y="584" width="34" height="34" rx="4"/><text x="855" y="606" fill="#2D3748">5</text>
+      <rect x="881" y="584" width="34" height="34" rx="4"/><text x="898" y="606" fill="#2D3748">6</text>
+      <rect x="924" y="584" width="34" height="34" rx="4" fill="#3182CE"/><text x="941" y="606" fill="#FFF">F1</text>
+      
+      <rect x="795" y="628" width="34" height="34" rx="4"/><text x="812" y="650" fill="#2D3748">1</text>
+      <rect x="838" y="628" width="34" height="34" rx="4"/><text x="855" y="650" fill="#2D3748">2</text>
+      <rect x="881" y="628" width="34" height="34" rx="4"/><text x="898" y="650" fill="#2D3748">3</text>
+      <rect x="924" y="628" width="34" height="34" rx="4" fill="#3182CE"/><text x="941" y="650" fill="#FFF">F2</text>
+      
+      <rect x="795" y="672" width="34" height="34" rx="4"/><text x="812" y="694" fill="#2D3748">0</text>
+      <rect x="838" y="672" width="34" height="34" rx="4"/><text x="855" y="694" fill="#2D3748">.</text>
+      <rect x="881" y="672" width="77" height="34" rx="4" fill="#38A169"/><text x="919" y="694" fill="#FFF">ENTER</text>
+    </g>
+
+    <!-- ROTARY SELECTION DIAL KNOB -->
+    <circle cx="580" cy="760" r="28" fill="url(#knobGradient)" stroke="#A0AEC0" stroke-width="4"/>
+    <circle cx="580" cy="760" r="22" fill="#EDF2F7"/>
+    <rect x="577" y="738" width="6" height="16" fill="#4A5568" rx="2"/>
+
+    <!-- LED INDICATORS & TEST CONNECTORS -->
+    <g font-family="Arial, sans-serif" font-weight="700" font-size="12" fill="#E2E8F0">
+      <circle cx="250" cy="540" r="6" fill="#48BB78"/><text x="265" y="544">POWER</text>
+      <circle cx="250" cy="570" r="6" fill="#ECC94B"/><text x="265" y="574">READY</text>
+      <circle cx="250" cy="600" r="6" fill="#F56565"/><text x="265" y="604">HV ON</text>
+      <circle cx="250" cy="630" r="6" fill="#4299E1"/><text x="265" y="634">TEST</text>
+    </g>
+    <circle cx="250" cy="680" r="12" fill="#1A202C" stroke="#718096" stroke-width="3"/>
+    <circle cx="290" cy="680" r="12" fill="#1A202C" stroke="#718096" stroke-width="3"/>
+    <circle cx="330" cy="680" r="12" fill="#1A202C" stroke="#718096" stroke-width="3"/>
+
+    <!-- EMERGENCY STOP BUTTON -->
+    <circle cx="860" cy="760" r="24" fill="#E53E3E" stroke="#C53030" stroke-width="4"/>
+    <circle cx="860" cy="760" r="16" fill="#DD6B20"/>
+    <text x="860" y="795" font-family="Arial, sans-serif" font-weight="800" font-size="12" fill="#FFF" text-anchor="middle">EMERGENCY</text>
+
+    <!-- CASE FEET -->
+    <rect x="280" y="820" width="30" height="25" fill="#2D3748" rx="3"/>
+    <rect x="890" y="820" width="30" height="25" fill="#2D3748" rx="3"/>
+  </g>
+</svg>

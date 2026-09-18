@@ -155,7 +155,7 @@ function SubstationsPage() {
  <h3 className="font-display text-base font-semibold text-navy-deep">{p.name}</h3>
  <p className="mt-2 flex-1 text-xs leading-relaxed text-muted-foreground">{p.use}</p>
  <div className="mt-4 flex gap-2">
- <Link to="/products" className="flex-1 rounded-lg border border-electric px-2 py-2 text-center text-[11px] font-semibold text-electric transition hover:bg-electric hover:text-white">View Product</Link>
+ <Link to="/brands" className="flex-1 rounded-lg border border-electric px-2 py-2 text-center text-[11px] font-semibold text-electric transition hover:bg-electric hover:text-white">View Brands</Link>
  <a href="#enquiry" className="flex-1 rounded-lg bg-navy-deep px-2 py-2 text-center text-[11px] font-semibold text-white transition hover:bg-navy-deep/90">Request Quote</a>
  </div>
  </div>

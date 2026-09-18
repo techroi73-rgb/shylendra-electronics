@@ -1,0 +1,559 @@
+import { query } from "./db";
+import { getStorageFile, saveStorageFile, listStorageFiles, deleteStorageFile } from "./storage";
+import bcrypt from "bcryptjs";
+
+export async function handleApiRequest(request: Request): Promise<Response | null> {
+  const url = new URL(request.url);
+  const pathname = url.pathname;
+
+  if (!pathname.startsWith("/api/")) {
+    return null; // Not an API request, let SSR handler process it
+  }
+
+  try {
+    // ----------------------------------------------------
+    // STORAGE ENDPOINTS
+    // ----------------------------------------------------
+    if (pathname.startsWith("/api/storage/files/")) {
+      const parts = pathname.replace("/api/storage/files/", "").split("/");
+      const bucket = parts[0] || "media";
+      const filename = parts.slice(1).join("/");
+
+      if (!filename) {
+        return new Response(JSON.stringify({ error: "Filename missing" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      const file = await getStorageFile(bucket, filename);
+      if (!file || !file.data) {
+        return new Response("File not found in PostgreSQL storage", { status: 404 });
+      }
+
+      return new Response(file.data as any, {
+        status: 200,
+        headers: {
+          "Content-Type": file.mime_type || "application/octet-stream",
+          "Content-Length": file.size.toString(),
+          "Cache-Control": "public, max-age=31536000, immutable",
+        },
+      });
+    }
+
+    if (pathname === "/api/storage/upload" && request.method === "POST") {
+      const formData = await request.formData();
+      const file = formData.get("file") as File | null;
+      const bucket = (formData.get("bucket") as string) || "media";
+
+      if (!file) {
+        return new Response(JSON.stringify({ error: "No file uploaded" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      const arrayBuffer = await file.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      const saved = await saveStorageFile(bucket, file.name, file.type || "application/octet-stream", buffer);
+
+      return new Response(JSON.stringify({ success: true, file: saved }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname === "/api/storage/list" && request.method === "GET") {
+      const bucket = url.searchParams.get("bucket") || "media";
+      const files = await listStorageFiles(bucket);
+      return new Response(JSON.stringify({ success: true, files }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname.startsWith("/api/storage/delete/") && request.method === "DELETE") {
+      const fileId = decodeURIComponent(pathname.replace("/api/storage/delete/", ""));
+      const deleted = await deleteStorageFile(fileId);
+      return new Response(JSON.stringify({ success: deleted }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    // ----------------------------------------------------
+    // PRODUCTS ENDPOINTS
+    // ----------------------------------------------------
+    if (pathname === "/api/products/sync-all" && request.method === "POST") {
+      const body = await request.json();
+      const items: any[] = Array.isArray(body) ? body : (body.products || []);
+      let count = 0;
+
+      for (const item of items) {
+        const prodId = item.id || item.slug || `prod-${Date.now()}-${Math.random()}`;
+        const prodSlug = item.slug || item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+        await query(
+          `INSERT INTO products (
+            id, slug, name, category, brand, image, gallery, description, overview, features, specs, applications, industries, downloads, featured, power_sector_category, railway_category
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+          ON CONFLICT (slug) DO UPDATE SET
+            name = EXCLUDED.name, category = EXCLUDED.category, brand = EXCLUDED.brand, image = EXCLUDED.image,
+            gallery = EXCLUDED.gallery, description = EXCLUDED.description, overview = EXCLUDED.overview,
+            features = EXCLUDED.features, specs = EXCLUDED.specs, applications = EXCLUDED.applications,
+            industries = EXCLUDED.industries, downloads = EXCLUDED.downloads, featured = EXCLUDED.featured,
+            power_sector_category = EXCLUDED.power_sector_category, railway_category = EXCLUDED.railway_category,
+            updated_at = CURRENT_TIMESTAMP`,
+          [
+            prodId, prodSlug, item.name, item.category || 'General', item.brand || '', item.image || '', item.gallery || [],
+            item.description || '', item.overview || '', item.features || [], JSON.stringify(item.specs || []),
+            item.applications || [], item.industries || [], JSON.stringify(item.downloads || []),
+            item.featured || false, item.powerSectorCategory || item.power_sector_category || null, item.railwayCategory || item.railway_category || null
+          ]
+        );
+        count++;
+      }
+
+      return new Response(JSON.stringify({ success: true, count }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname === "/api/products" && request.method === "GET") {
+      const category = url.searchParams.get("category");
+      const brand = url.searchParams.get("brand");
+      const industry = url.searchParams.get("industry");
+      const featured = url.searchParams.get("featured");
+      const powerSectorCategory = url.searchParams.get("power_sector_category") || url.searchParams.get("powerSectorCategory");
+      const railwayCategory = url.searchParams.get("railway_category") || url.searchParams.get("railwayCategory");
+
+      let sql = "SELECT * FROM products WHERE 1=1";
+      const params: any[] = [];
+
+      if (category) {
+        params.push(category);
+        sql += ` AND category = $${params.length}`;
+      }
+      if (brand) {
+        params.push(brand);
+        sql += ` AND brand = $${params.length}`;
+      }
+      if (industry) {
+        params.push(industry);
+        sql += ` AND $${params.length} = ANY(industries)`;
+      }
+      if (powerSectorCategory) {
+        params.push(powerSectorCategory);
+        sql += ` AND power_sector_category = $${params.length}`;
+      }
+      if (railwayCategory) {
+        params.push(railwayCategory);
+        sql += ` AND railway_category = $${params.length}`;
+      }
+      if (featured === "true") {
+        sql += " AND featured = true";
+      }
+
+      sql += " ORDER BY created_at DESC";
+      const res = await query(sql, params);
+      return new Response(JSON.stringify(res.rows), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname.startsWith("/api/products/") && request.method === "GET") {
+      const slug = pathname.replace("/api/products/", "");
+      const res = await query("SELECT * FROM products WHERE slug = $1 OR id = $1", [slug]);
+      if (res.rows.length === 0) {
+        return new Response(JSON.stringify({ error: "Product not found" }), {
+          status: 404,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify(res.rows[0]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname === "/api/products" && request.method === "POST") {
+      const body = await request.json();
+      const {
+        id, slug, name, category, brand, image, gallery, description, overview, features, specs, applications, industries, downloads, featured, powerSectorCategory, power_sector_category, railwayCategory, railway_category
+      } = body;
+
+      const prodId = id || slug || `prod-${Date.now()}`;
+      const prodSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+      await query(
+        `INSERT INTO products (
+          id, slug, name, category, brand, image, gallery, description, overview, features, specs, applications, industries, downloads, featured, power_sector_category, railway_category
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+        ON CONFLICT (slug) DO UPDATE SET
+          name = EXCLUDED.name, category = EXCLUDED.category, brand = EXCLUDED.brand, image = EXCLUDED.image,
+          gallery = EXCLUDED.gallery, description = EXCLUDED.description, overview = EXCLUDED.overview,
+          features = EXCLUDED.features, specs = EXCLUDED.specs, applications = EXCLUDED.applications,
+          industries = EXCLUDED.industries, downloads = EXCLUDED.downloads, featured = EXCLUDED.featured,
+          power_sector_category = EXCLUDED.power_sector_category, railway_category = EXCLUDED.railway_category,
+          updated_at = CURRENT_TIMESTAMP`,
+        [
+          prodId, prodSlug, name, category || 'General', brand || '', image || '', gallery || [],
+          description || '', overview || '', features || [], JSON.stringify(specs || []),
+          applications || [], industries || [], JSON.stringify(downloads || []),
+          featured || false, powerSectorCategory || power_sector_category || null, railwayCategory || railway_category || null
+        ]
+      );
+
+      return new Response(JSON.stringify({ success: true, slug: prodSlug }), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname.startsWith("/api/products/") && request.method === "DELETE") {
+      const idOrSlug = pathname.replace("/api/products/", "");
+      await query("DELETE FROM products WHERE id = $1 OR slug = $1", [idOrSlug]);
+      return new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    // ----------------------------------------------------
+    // PROJECTS / CASE STUDIES ENDPOINTS
+    // ----------------------------------------------------
+    if (pathname === "/api/projects" && request.method === "GET") {
+      const res = await query("SELECT * FROM projects ORDER BY created_at DESC");
+      return new Response(JSON.stringify(res.rows), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname.startsWith("/api/projects/") && request.method === "GET") {
+      const slug = pathname.replace("/api/projects/", "");
+      const res = await query("SELECT * FROM projects WHERE slug = $1 OR id = $1", [slug]);
+      if (res.rows.length === 0) {
+        return new Response(JSON.stringify({ error: "Project not found" }), { status: 404 });
+      }
+      return new Response(JSON.stringify(res.rows[0]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname === "/api/projects" && request.method === "POST") {
+      const body = await request.json();
+      const {
+        id, slug, title, industry, service_type, product_category, client_type, image, challenge, solution, result, products_used, services_provided, results_achieved, gallery
+      } = body;
+
+      const projSlug = slug || title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const projId = id || projSlug;
+
+      await query(
+        `INSERT INTO projects (
+          id, slug, title, industry, service_type, product_category, client_type, image, challenge, solution, result, products_used, services_provided, results_achieved, gallery
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+        ON CONFLICT (slug) DO UPDATE SET
+          title = EXCLUDED.title, industry = EXCLUDED.industry, service_type = EXCLUDED.service_type,
+          product_category = EXCLUDED.product_category, client_type = EXCLUDED.client_type, image = EXCLUDED.image,
+          challenge = EXCLUDED.challenge, solution = EXCLUDED.solution, result = EXCLUDED.result,
+          products_used = EXCLUDED.products_used, services_provided = EXCLUDED.services_provided,
+          results_achieved = EXCLUDED.results_achieved, gallery = EXCLUDED.gallery, updated_at = CURRENT_TIMESTAMP`,
+        [
+          projId, projSlug, title, industry || 'General', service_type || '', product_category || '',
+          client_type || '', image || '', challenge || '', solution || '', result || '',
+          products_used || [], services_provided || [], results_achieved || [], gallery || []
+        ]
+      );
+
+      return new Response(JSON.stringify({ success: true, slug: projSlug }), { status: 201, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (pathname.startsWith("/api/projects/") && request.method === "DELETE") {
+      const idOrSlug = pathname.replace("/api/projects/", "");
+      await query("DELETE FROM projects WHERE id = $1 OR slug = $1", [idOrSlug]);
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    // ----------------------------------------------------
+    // BRANDS API
+    // ----------------------------------------------------
+    if (pathname === "/api/brands" && request.method === "GET") {
+      const res = await query("SELECT * FROM brands ORDER BY name ASC");
+      return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (pathname === "/api/brands" && request.method === "POST") {
+      const body = await request.json();
+      const { id, slug, name, logo, country, description, website, featured } = body;
+
+      const brandId = id || `brand-${Date.now()}`;
+      const brandSlug = slug || (name ? name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : `brand-${Date.now()}`);
+
+      await query(
+        `INSERT INTO brands (id, slug, name, logo, country, description, website, featured)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (id) DO UPDATE SET
+           slug = EXCLUDED.slug,
+           name = EXCLUDED.name,
+           logo = EXCLUDED.logo,
+           country = EXCLUDED.country,
+           description = EXCLUDED.description,
+           website = EXCLUDED.website,
+           featured = EXCLUDED.featured`,
+        [brandId, brandSlug, name, logo || "", country || "", description || "", website || "", featured !== false]
+      );
+
+      return new Response(JSON.stringify({ success: true, id: brandId, slug: brandSlug }), { status: 201, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (pathname.startsWith("/api/brands/") && request.method === "DELETE") {
+      const idOrSlug = pathname.replace("/api/brands/", "");
+      await query("DELETE FROM brands WHERE id = $1 OR slug = $1", [idOrSlug]);
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    // ----------------------------------------------------
+    // SITE SETTINGS API (Company Info, Contact, Map, Hours)
+    // ----------------------------------------------------
+    if (pathname === "/api/settings" && request.method === "GET") {
+      const res = await query("SELECT key, value FROM site_settings");
+      const settingsMap: Record<string, string> = {};
+      res.rows.forEach((row) => {
+        settingsMap[row.key] = row.value;
+      });
+
+      const defaultSettings: Record<string, string> = {
+        company_name: "Shylendra Electronics",
+        contact_email: "info@shylendraelectronics.in",
+        contact_phone: "+91 98451 86114",
+        landline_number: "+91-80-26633195",
+        whatsapp_number: "+91 98451 86114",
+        office_address: "3rd Floor, 52, 9th Main Rd, Jaya Nagar 1st Block, Jayanagar 3rd Block, Jayanagar, Bengaluru, Karnataka 560011, India",
+        working_hours: "Monday – Saturday: 9:00 AM – 6:30 PM",
+        google_maps_url: "https://www.google.com/maps?q=3rd+Floor,+52,+9th+Main+Rd,+Jayanagar,+Bengaluru,+Karnataka+560011&output=embed",
+      };
+
+      // If stored address is old or contains Rajajinagar/Electronics Complex, override with new Jayanagar address
+      if (!settingsMap.office_address || settingsMap.office_address.includes("Rajajinagar") || settingsMap.office_address.includes("Electronics Complex")) {
+        settingsMap.office_address = defaultSettings.office_address;
+      }
+      if (!settingsMap.contact_phone || settingsMap.contact_phone.includes("9876543210")) {
+        settingsMap.contact_phone = defaultSettings.contact_phone;
+      }
+      if (!settingsMap.whatsapp_number || settingsMap.whatsapp_number.includes("9876543210")) {
+        settingsMap.whatsapp_number = defaultSettings.whatsapp_number;
+      }
+
+      return new Response(JSON.stringify({ ...defaultSettings, ...settingsMap }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname === "/api/settings" && request.method === "POST") {
+      const body = await request.json();
+      for (const [key, value] of Object.entries(body)) {
+        await query(
+          `INSERT INTO site_settings (key, value) VALUES ($1, $2)
+           ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
+          [key, String(value)]
+        );
+      }
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    // ----------------------------------------------------
+    // INDUSTRIES API
+    // ----------------------------------------------------
+    if (pathname === "/api/industries" && request.method === "GET") {
+      const res = await query("SELECT * FROM industries ORDER BY name ASC");
+      return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (pathname === "/api/industries" && request.method === "POST") {
+      const body = await request.json();
+      const { id, slug, name, tagline, description, banner_image, icon_name, applications } = body;
+
+      const indId = id || `ind-${Date.now()}`;
+      const indSlug = slug || (name ? name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : `ind-${Date.now()}`);
+
+      await query(
+        `INSERT INTO industries (id, slug, name, tagline, description, banner_image, icon_name, applications)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (id) DO UPDATE SET
+           slug = EXCLUDED.slug,
+           name = EXCLUDED.name,
+           tagline = EXCLUDED.tagline,
+           description = EXCLUDED.description,
+           banner_image = EXCLUDED.banner_image,
+           icon_name = EXCLUDED.icon_name,
+           applications = EXCLUDED.applications`,
+        [indId, indSlug, name, tagline || "", description || "", banner_image || "", icon_name || "Zap", applications || []]
+      );
+
+      return new Response(JSON.stringify({ success: true, id: indId, slug: indSlug }), { status: 201, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (pathname.startsWith("/api/industries/") && request.method === "DELETE") {
+      const idOrSlug = pathname.replace("/api/industries/", "");
+      await query("DELETE FROM industries WHERE id = $1 OR slug = $1", [idOrSlug]);
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    // ----------------------------------------------------
+    // CONTACT & QUOTE INQUIRIES
+    // ----------------------------------------------------
+    if (pathname === "/api/contact" && request.method === "POST") {
+      const body = await request.json();
+      const { name, email, phone, company, service_or_product, message } = body;
+
+      if (!name || !email || !message) {
+        return new Response(JSON.stringify({ error: "Name, email and message are required" }), { status: 400 });
+      }
+
+      const res = await query(
+        `INSERT INTO contact_inquiries (name, email, phone, company, service_or_product, message)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
+        [name, email, phone || "", company || "", service_or_product || "", message]
+      );
+
+      return new Response(JSON.stringify({ success: true, inquiry: res.rows[0] }), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname === "/api/admin/inquiries" && request.method === "GET") {
+      const res = await query("SELECT * FROM contact_inquiries ORDER BY created_at DESC");
+      return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (pathname.startsWith("/api/admin/inquiries/") && request.method === "PATCH") {
+      const id = pathname.replace("/api/admin/inquiries/", "");
+      const { status } = await request.json();
+      await query("UPDATE contact_inquiries SET status = $1 WHERE id = $2", [status, id]);
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (pathname.startsWith("/api/admin/inquiries/") && request.method === "DELETE") {
+      const id = pathname.replace("/api/admin/inquiries/", "");
+      await query("DELETE FROM contact_inquiries WHERE id = $1", [id]);
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    // ----------------------------------------------------
+    // CAREERS & APPLICATIONS
+    // ----------------------------------------------------
+    if (pathname === "/api/careers" && request.method === "GET") {
+      const res = await query("SELECT * FROM job_openings ORDER BY created_at DESC");
+      return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (pathname === "/api/careers/apply" && request.method === "POST") {
+      let jobId = "";
+      let jobTitle = "";
+      let name = "";
+      let email = "";
+      let phone = "";
+      let message = "";
+      let resumeFileId = "";
+      let resumeUrl = "";
+
+      const contentType = request.headers.get("content-type") || "";
+
+      if (contentType.includes("application/json")) {
+        const body = await request.json();
+        jobId = body.jobId || body.job_id || "";
+        jobTitle = body.jobTitle || body.job_title || body.position_applied || "";
+        name = body.name || body.applicant_name || "";
+        email = body.email || "";
+        phone = body.phone || body.mobile_number || "";
+        message = body.message || `Experience: ${body.experience || ''}\nAddress: ${body.address || ''}`;
+        resumeUrl = body.resume_url || body.resumeUrl || "";
+        resumeFileId = body.resume_file_id || "";
+      } else {
+        const formData = await request.formData();
+        jobId = (formData.get("jobId") as string) || "";
+        jobTitle = (formData.get("jobTitle") as string) || "";
+        name = (formData.get("name") as string) || "";
+        email = (formData.get("email") as string) || "";
+        phone = (formData.get("phone") as string) || "";
+        message = (formData.get("message") as string) || "";
+        const file = formData.get("resume") as File | null;
+
+        if (file) {
+          const arrayBuffer = await file.arrayBuffer();
+          const buffer = Buffer.from(arrayBuffer);
+          const saved = await saveStorageFile("resumes", file.name, file.type || "application/pdf", buffer);
+          resumeFileId = saved.id;
+          resumeUrl = saved.url;
+        }
+      }
+
+      const res = await query(
+        `INSERT INTO job_applications (job_id, job_title, applicant_name, email, phone, resume_file_id, resume_url, message)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, created_at`,
+        [jobId || null, jobTitle, name, email, phone, resumeFileId, resumeUrl, message]
+      );
+
+      return new Response(JSON.stringify({ success: true, application: res.rows[0] }), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (pathname === "/api/admin/applications" && request.method === "GET") {
+      const res = await query("SELECT * FROM job_applications ORDER BY created_at DESC");
+      return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (pathname.startsWith("/api/admin/applications/") && request.method === "DELETE") {
+      const id = pathname.replace("/api/admin/applications/", "");
+      await query("DELETE FROM job_applications WHERE id = $1", [id]);
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    // ----------------------------------------------------
+    // ADMIN AUTHENTICATION
+    // ----------------------------------------------------
+    if (pathname === "/api/admin/login" && request.method === "POST") {
+      const { username, password } = await request.json();
+      if (!username || !password) {
+        return new Response(JSON.stringify({ error: "Username and password required" }), { status: 400 });
+      }
+
+      const res = await query("SELECT * FROM admin_users WHERE username = $1 OR email = $1", [username]);
+      if (res.rows.length === 0) {
+        return new Response(JSON.stringify({ error: "Invalid credentials" }), { status: 401 });
+      }
+
+      const adminUser = res.rows[0];
+      const valid = await bcrypt.compare(password, adminUser.password_hash);
+      if (!valid) {
+        return new Response(JSON.stringify({ error: "Invalid credentials" }), { status: 401 });
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          user: { id: adminUser.id, username: adminUser.username, email: adminUser.email, role: adminUser.role },
+          token: "session_" + Buffer.from(`${adminUser.id}:${Date.now()}`).toString("base64"),
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    return new Response(JSON.stringify({ error: "API endpoint not found" }), { status: 404 });
+  } catch (err: any) {
+    console.error("API error:", err);
+    return new Response(JSON.stringify({ error: err.message || "Internal server error" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+}

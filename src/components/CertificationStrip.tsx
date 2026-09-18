@@ -1,14 +1,13 @@
-import { Award, BadgeCheck, Leaf, Flag } from"lucide-react";
+import { Award, BadgeCheck, Leaf } from "lucide-react";
 
 const items = [
  { Icon: Award, title:"ISO 9001:2015", sub:"Certified Company" },
  { Icon: BadgeCheck, title:"CE Certified", sub:"Products" },
  { Icon: Leaf, title:"RoHS", sub:"Compliant" },
- { Icon: Flag, title:"Proudly", sub:"Made in India" },
 ];
 
 export function CertificationStrip() {
- const loop = [...items, ...items];
+ const loop = [...items, ...items, ...items];
  return (
  <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-[0_20px_50px_-20px_rgba(7,21,43,0.4)] motion-safe:animate-[certIn_0.7s_cubic-bezier(0.22,1,0.36,1)_both] md:px-8 md:py-5">
  {/* Mobile: sliding marquee */}
@@ -44,7 +43,7 @@ export function CertificationStrip() {
  </div>
 
  {/* Desktop: original grid */}
- <div className="hidden grid-cols-1 items-center gap-4 md:grid md:grid-cols-[minmax(200px,1fr)_auto_auto_auto_auto]">
+ <div className="hidden grid-cols-1 items-center gap-4 md:grid md:grid-cols-[minmax(200px,1fr)_auto_auto_auto]">
  <div className="text-center md:text-left">
  <p className="font-display text-[15px] font-extrabold text-[#E31E24] md:text-base">
  Certified for Quality.

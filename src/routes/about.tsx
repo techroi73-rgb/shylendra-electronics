@@ -147,16 +147,6 @@ const serviceCards = [
  { icon: Activity, title:"System performance evaluation" },
 ];
 
-const periodicalTests = [
- { icon: Zap, text:"Partial Discharge testing" },
- { icon: Activity, text:"Electrical asset testing" },
- { icon: Gauge, text:"Condition monitoring" },
- { icon: ShieldCheck, text:"Preventive maintenance inspection" },
- { icon: ClipboardCheck, text:"Electrical equipment health assessment" },
- { icon: FileText, text:"Testing report preparation" },
- { icon: Target, text:"Technical recommendations based on results" },
-];
-
 /* -------------------------------- page -------------------------------- */
 
 function AboutPage() {
@@ -164,17 +154,15 @@ function AboutPage() {
     <SiteLayout>
       <PageHero
         eyebrow="About Us"
-        title="About Shylendra Electronics"
-        description="An ISO 9001:2015 certified business house delivering reliable electrical & electronics testing solutions to industries, power plants, substations, laboratories, and metro rail projects since 1995."
+        title="Shylendra Electronics"
+        description="An ISO 9001:2015 certified business house delivering reliable electrical & electronics testing solutions since 1995"
         crumbs={[{ label: "Home", to: "/" }, { label: "About Us" }]}
       />
 
       <Introduction />
-      <TrustedBrandsSlider />
       <ExperienceGrowth />
-      <ServiceProviderIntro />
+      <ServiceProvidersSection />
       <Achievements />
-      <PeriodicalTesting />
       <Commitment />
       <Cta />
     </SiteLayout>
@@ -185,47 +173,44 @@ function AboutPage() {
 
 function Introduction() {
   return (
-    <section className="py-20 md:py-24 animate-fade-in">
-      <div className="container-page grid gap-12 lg:grid-cols-2 lg:items-center">
-        <div className="relative">
-          <div className="absolute -inset-4 rounded-3xl bg-[image:var(--gradient-hero)] opacity-10 blur-2xl" />
+    <section className="py-12 sm:py-20 md:py-24 animate-fade-in overflow-hidden w-full">
+      <div className="container-page grid gap-8 sm:gap-12 lg:grid-cols-2 lg:items-center min-w-0">
+        <div className="relative min-w-0 max-w-full overflow-hidden">
+          <div className="absolute -inset-4 rounded-3xl bg-[image:var(--gradient-hero)] opacity-10 blur-2xl pointer-events-none" />
           <AboutImageSlider />
         </div>
- <div>
- <SectionHeading eyebrow="Company Introduction" title="About Shylendra Electronics" />
- <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground md:text-base">
- <p>
- Shylendra Electronics was established in{""}
- <strong className="text-navy-deep">1995</strong> by professionals with extensive
- experience in manufacturing and project management.
- </p>
- <p>
- &nbsp;In 1995 as a business house providing comprehensive solutions for designing,
- manufacturing, supplying, installing, and commissioning of Electrical & Electronics
- testing equipment & systems
- </p>
- <p>
- Shylendra Electronics is an{""}
- <strong className="text-navy-deep">ISO 9001:2015 certified</strong> business house,
- committed to delivering reliable testing solutions, professional engineering
- support, and high-quality services to industries, power plants, substations,
- laboratories, and metro rail projects.
- </p>
- </div>
- <ul className="mt-7 grid gap-3 sm:grid-cols-2">
- {introHighlights.map(({ icon: Icon, text }) => (
- <li key={text} className="flex items-start gap-3 text-sm text-foreground">
- <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-electric/10 text-electric">
- <Icon className="h-4 w-4" />
- </span>
- <span>{text}</span>
- </li>
- ))}
- </ul>
- </div>
- </div>
- </section>
- );
+        <div className="min-w-0">
+          <SectionHeading eyebrow="Company Introduction" title="About Shylendra Electronics" />
+          <div className="mt-4 sm:mt-6 space-y-3 sm:space-y-4 text-xs xs:text-sm sm:text-base leading-relaxed text-muted-foreground break-words">
+            <p>
+              Shylendra Electronics was established in{" "}
+              <strong className="text-navy-deep font-bold">1995</strong> by professionals with extensive
+              experience in manufacturing and project management.
+            </p>
+            <p>
+              In 1995 as a business house providing comprehensive solutions for designing,
+              manufacturing, supplying, installing, and commissioning of Electrical &amp; Electronics
+              testing equipment &amp; systems.
+            </p>
+            <p>
+              SHYLENDRA ELECTRONICS is an{" "}
+              <strong className="text-navy-deep font-bold">ISO 9001:2015 certified</strong> business house.
+            </p>
+          </div>
+          <ul className="mt-5 sm:mt-7 grid gap-2.5 sm:gap-3 sm:grid-cols-2">
+            {introHighlights.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-start gap-2.5 sm:gap-3 text-xs xs:text-sm text-foreground min-w-0">
+                <span className="mt-0.5 grid h-5 w-5 sm:h-6 sm:w-6 shrink-0 place-items-center rounded-md bg-electric/10 text-electric">
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </span>
+                <span className="break-words min-w-0">{text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 /* ------------------------ 2. experience and growth ------------------------ */
@@ -267,46 +252,56 @@ function ExperienceGrowth() {
  );
 }
 
-/* ----------------------- 2b. service provider intro ----------------------- */
+const serviceProviderCards = [
+  {
+    icon: Wrench,
+    title: "Post-Sale Repair & Service",
+    desc: "Capability & experience in providing post-sale repair and servicing for all supplied products.",
+  },
+  {
+    icon: Activity,
+    title: "Periodical Testing Services",
+    desc: "Specialized periodical testing in Partial Discharge and electrical asset condition evaluation.",
+  },
+];
 
-function ServiceProviderIntro() {
- return (
- <section className="py-20 md:py-24">
- <div className="container-page">
- <SectionHeading
- align="center"
- eyebrow="Service Provider"
- title="Post-Sale Service & Periodical Testing"
- />
- <div className="mx-auto mt-10 grid w-full gap-6 md:grid-cols-2">
- <div className="group rounded-2xl border border-border bg-card p-6 shadow-card transition hover:-translate-y-1 hover:border-electric/40 hover:shadow-elegant md:p-8">
- <div className="grid h-12 w-12 place-items-center rounded-lg bg-navy text-accent transition group-hover:bg-electric group-hover:text-white">
- <Wrench className="h-6 w-6" />
- </div>
- <h3 className="mt-5 font-display text-lg font-semibold text-navy-deep">
- Post-Sale Repair & Service
- </h3>
- <p className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-base">
- Shylendra Electronics has capability & experience in providing post sale repair /
- service for the supplied products.
- </p>
- </div>
- <div className="group rounded-2xl border border-border bg-card p-6 shadow-card transition hover:-translate-y-1 hover:border-electric/40 hover:shadow-elegant md:p-8">
- <div className="grid h-12 w-12 place-items-center rounded-lg bg-navy text-accent transition group-hover:bg-electric group-hover:text-white">
- <Activity className="h-6 w-6" />
- </div>
- <h3 className="mt-5 font-display text-lg font-semibold text-navy-deep">
- Periodical Testing Services
- </h3>
- <p className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-base">
- Shylendra Electronics provides periodical testing services in Partial Discharge and
- Electrical Asset testing.
- </p>
- </div>
- </div>
- </div>
- </section>
- );
+function ServiceProvidersSection() {
+  return (
+    <section className="bg-white py-12 sm:py-16 md:py-20 border-y border-border/50">
+      <div className="container-page">
+        <SectionHeading
+          align="center"
+          eyebrow="Capabilities & Support"
+          title="Service Providers"
+          description="Reliable post-sale services, calibration and specialized diagnostic testing."
+        />
+
+        <div className="mx-auto mt-8 sm:mt-12 grid grid-cols-2 gap-3 sm:gap-6 max-w-5xl">
+          {serviceProviderCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <div
+                key={card.title}
+                className="flex flex-col justify-between rounded-xl sm:rounded-2xl border border-border bg-card p-3.5 sm:p-6 md:p-8 shadow-xs sm:shadow-sm transition-all hover:border-electric/50 hover:shadow-md min-w-0"
+              >
+                <div>
+                  <div className="grid h-9 w-9 sm:h-12 sm:w-12 place-items-center rounded-lg sm:rounded-xl bg-navy text-accent">
+                    <Icon className="h-4.5 w-4.5 sm:h-6 sm:w-6" />
+                  </div>
+                  <h3 className="mt-3 sm:mt-5 font-display text-xs xs:text-sm sm:text-lg font-bold text-navy-deep leading-snug break-words">
+                    {card.title}
+                  </h3>
+                  <p className="mt-1.5 sm:mt-3 text-[11px] xs:text-xs sm:text-sm leading-relaxed text-muted-foreground break-words">
+                    {card.desc}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
 }
 
 
@@ -314,37 +309,39 @@ function ServiceProviderIntro() {
 /* ---------------------------- 4. achievements ---------------------------- */
 
 function Achievements() {
- return (
- <section className="bg-secondary/60 py-20 md:py-24">
- <div className="container-page">
- <SectionHeading
- align="center"
- eyebrow="Major Achievements"
- title="Milestones That Define Us"
- description="Defining moments that reflect our engineering depth, quality commitment and industry firsts."
- />
- <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
- {achievements.map(({ icon: Icon, title, desc }) => (
- <div
- key={title}
- className="group relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-card transition hover:-translate-y-1 hover:border-electric/40 hover:shadow-elegant"
- >
- <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-electric/5 blur-2xl transition group-hover:bg-electric/15" />
- <div className="relative">
- <div className="grid h-12 w-12 place-items-center rounded-lg bg-navy text-accent transition group-hover:bg-electric group-hover:text-white">
- <Icon className="h-6 w-6" />
- </div>
- <h3 className="mt-5 font-display text-base font-semibold text-navy-deep">
- {title}
- </h3>
- <p className="mt-2 text-sm text-muted-foreground">{desc}</p>
- </div>
- </div>
- ))}
- </div>
- </div>
- </section>
- );
+  return (
+    <section className="bg-secondary/60 py-12 sm:py-20 md:py-24">
+      <div className="container-page">
+        <SectionHeading
+          align="center"
+          eyebrow="Major Achievements"
+          title="Milestones That Define Us"
+          description="Defining moments that reflect our engineering depth, quality commitment and industry firsts."
+        />
+        <div className="mt-8 sm:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          {achievements.map(({ icon: Icon, title, desc }) => (
+            <div
+              key={title}
+              className="group relative flex flex-col justify-between overflow-hidden rounded-xl sm:rounded-2xl border border-border bg-card p-3.5 sm:p-6 shadow-xs sm:shadow-card transition-all hover:-translate-y-1 hover:border-electric/40 hover:shadow-elegant min-w-0"
+            >
+              <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-electric/5 blur-2xl transition group-hover:bg-electric/15 pointer-events-none" />
+              <div className="relative">
+                <div className="grid h-9 w-9 sm:h-12 sm:w-12 place-items-center rounded-lg bg-navy text-accent transition group-hover:bg-electric group-hover:text-white">
+                  <Icon className="h-4.5 w-4.5 sm:h-6 sm:w-6" />
+                </div>
+                <h3 className="mt-3 sm:mt-5 font-display text-xs xs:text-sm sm:text-base font-bold text-navy-deep leading-snug break-words">
+                  {title}
+                </h3>
+                <p className="mt-1.5 sm:mt-2 text-[11px] xs:text-xs sm:text-sm leading-relaxed text-muted-foreground break-words">
+                  {desc}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }
 
 /* ---------------------- 5. preventive maintenance ---------------------- */
@@ -381,36 +378,6 @@ function PreventiveMaintenance() {
  );
 }
 
-
-/* ----------------------- 7. periodical testing services ----------------------- */
-
-function PeriodicalTesting() {
- return (
- <section className="py-20 md:py-24">
- <div className="container-page">
- <SectionHeading
- align="center"
- eyebrow="Periodical Testing"
- title="Periodical Testing Services"
- description="Shylendra Electronics provides periodic electrical testing and asset-condition assessment services to help customers monitor asset health and improve reliability."
- />
- <div className="mx-auto mt-12 grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
- {periodicalTests.map(({ icon: Icon, text }) => (
- <div
- key={text}
- className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5 shadow-card transition hover:-translate-y-1 hover:border-electric/40 hover:shadow-elegant"
- >
- <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-electric/10 text-electric">
- <Icon className="h-5 w-5" />
- </span>
- <p className="text-sm font-semibold text-navy-deep">{text}</p>
- </div>
- ))}
- </div>
- </div>
- </section>
- );
-}
 
 /* ---------------------------- 8. commitment ---------------------------- */
 

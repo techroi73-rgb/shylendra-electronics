@@ -121,7 +121,8 @@ export function AnimatedIndustryBanner({
           src={bannerImage}
           alt={`${heading} banner background`}
           className={`h-full w-full object-cover object-center scale-105 ${getBackgroundMotionClass()}`}
-          loading="lazy"
+          loading="eager"
+          decoding="async"
         />
 
         {/* Light Sweep Effect */}
