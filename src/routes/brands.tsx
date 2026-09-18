@@ -466,28 +466,51 @@ function EnquiryModal({
 }) {
   const [submitting, setSubmitting] = useState(false);
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSubmitting(true);
     const form = e.currentTarget;
-    const data = Object.fromEntries(new FormData(form).entries());
+    const data = Object.fromEntries(new FormData(form).entries()) as Record<string, any>;
+
+    const payload = {
+      name: data.name || "Customer",
+      company: data.company || "",
+      email: data.email || "",
+      phone: data.phone || "",
+      city: data.city || "",
+      service_or_product: `${brand.name} — ${data.requirement || "Product Enquiry"}`,
+      message: [
+        data.requirement ? `Requirement: ${data.requirement}` : "",
+        data.message ? `Message: ${data.message}` : "",
+        data.city ? `City: ${data.city}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    };
+
     try {
-      const key = "product_enquiries";
-      const existing = JSON.parse(localStorage.getItem(key) || "[]");
-      existing.push({
-        ...data,
-        brand: brand.name,
-        source: "brands-page",
-        ts: new Date().toISOString(),
+      await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
-      localStorage.setItem(key, JSON.stringify(existing));
-      toast.success("Enquiry received. We'll respond within 1 business day.");
-      onClose();
-    } catch {
-      toast.error("Something went wrong. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
+    } catch {}
+
+    try {
+      const existing = JSON.parse(localStorage.getItem("client_inquiries") || "[]");
+      existing.unshift({
+        id: Date.now(),
+        ...payload,
+        status: "new",
+        created_at: new Date().toISOString(),
+      });
+      localStorage.setItem("client_inquiries", JSON.stringify(existing));
+      window.dispatchEvent(new Event("shylendra_inquiries_changed"));
+    } catch {}
+
+    toast.success("Enquiry received. We'll respond within 1 business day.");
+    setSubmitting(false);
+    onClose();
   };
 
   return (

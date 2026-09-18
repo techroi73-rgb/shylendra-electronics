@@ -186,25 +186,52 @@ function SafetyAuditsPage() {
 }
 
 function EnquirySection() {
- const [submitting, setSubmitting] = useState(false);
- const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
- e.preventDefault();
- setSubmitting(true);
- const form = e.currentTarget;
- const data = Object.fromEntries(new FormData(form).entries());
- try {
- const key ="product_enquiries";
- const existing = JSON.parse(localStorage.getItem(key) ||"[]");
- existing.push({ ...data, sector:"Safety & Audits", ts: new Date().toISOString() });
- localStorage.setItem(key, JSON.stringify(existing));
- toast.success("Enquiry received. Our team will contact you shortly.");
- form.reset();
- } catch {
- toast.error("Something went wrong. Please try again.");
- } finally {
- setSubmitting(false);
- }
- };
+  const [submitting, setSubmitting] = useState(false);
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSubmitting(true);
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form).entries()) as Record<string, any>;
+
+    const payload = {
+      name: data.name || "Customer",
+      company: data.company || "",
+      email: data.email || "",
+      phone: data.phone || "",
+      service_or_product: `Safety & Audits — ${data.auditType || "Electrical Safety Audit"}`,
+      message: [
+        data.auditType ? `Audit Type: ${data.auditType}` : "",
+        data.notes ? `Notes: ${data.notes}` : "",
+        data.message ? `Message: ${data.message}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    };
+
+    try {
+      await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    } catch {}
+
+    try {
+      const existing = JSON.parse(localStorage.getItem("client_inquiries") || "[]");
+      existing.unshift({
+        id: Date.now(),
+        ...payload,
+        status: "new",
+        created_at: new Date().toISOString(),
+      });
+      localStorage.setItem("client_inquiries", JSON.stringify(existing));
+      window.dispatchEvent(new Event("shylendra_inquiries_changed"));
+    } catch {}
+
+    toast.success("Enquiry received. Our team will contact you shortly.");
+    form.reset();
+    setSubmitting(false);
+  };
  return (
  <section id="enquiry" className="bg-[image:var(--gradient-hero)] py-16 text-white md:py-20">
  <div className="container-page grid gap-10 lg:grid-cols-2 lg:items-center">

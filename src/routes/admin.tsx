@@ -150,6 +150,14 @@ function AdminPage() {
       setToken(savedToken);
       fetchData();
     }
+
+    const onInquiryUpdate = () => fetchData();
+    window.addEventListener("shylendra_inquiries_changed", onInquiryUpdate);
+    window.addEventListener("storage", onInquiryUpdate);
+    return () => {
+      window.removeEventListener("shylendra_inquiries_changed", onInquiryUpdate);
+      window.removeEventListener("storage", onInquiryUpdate);
+    };
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -278,14 +286,41 @@ function AdminPage() {
       let allInquiries = Array.isArray(inqRes) ? [...inqRes] : [];
       try {
         const localInquiries = JSON.parse(localStorage.getItem("client_inquiries") || "[]");
-        if (Array.isArray(localInquiries) && localInquiries.length > 0) {
-          const seenIds = new Set(allInquiries.map((iq) => String(iq.id)));
-          localInquiries.forEach((iq) => {
-            if (!seenIds.has(String(iq.id))) {
-              allInquiries.unshift(iq);
-            }
-          });
-        }
+        const prodInquiries = JSON.parse(localStorage.getItem("product_enquiries") || "[]");
+        const pendingInquiries = JSON.parse(localStorage.getItem("shylendra_enquiries_pending") || "[]");
+
+        const normalizedProd = prodInquiries.map((p: any, idx: number) => ({
+          id: p.id || `prod-inq-${p.ts || idx}`,
+          name: p.name || "Customer",
+          email: p.email || "",
+          phone: p.phone || "",
+          company: p.company || "",
+          service_or_product: p.brand || p.sector || p.requirement || "Brand & Product Enquiry",
+          message: [p.requirement ? `Requirement: ${p.requirement}` : "", p.message, p.city ? `City: ${p.city}` : ""].filter(Boolean).join("\n"),
+          status: p.status || "new",
+          created_at: p.ts || p.created_at || new Date().toISOString(),
+        }));
+
+        const normalizedPending = pendingInquiries.map((p: any, idx: number) => ({
+          id: p.id || `home-inq-${p.submittedAt || idx}`,
+          name: p.name || "Customer",
+          email: p.email || "",
+          phone: p.phone || "",
+          company: p.company || "",
+          service_or_product: p.industry || p.requirement || "Website Enquiry",
+          message: p.message || "",
+          status: p.status || "new",
+          created_at: p.submittedAt || p.created_at || new Date().toISOString(),
+        }));
+
+        const allLocal = [...localInquiries, ...normalizedProd, ...normalizedPending];
+        const seenIds = new Set(allInquiries.map((iq) => String(iq.id)));
+        allLocal.forEach((iq) => {
+          if (!seenIds.has(String(iq.id))) {
+            allInquiries.unshift(iq);
+            seenIds.add(String(iq.id));
+          }
+        });
       } catch {}
       setInquiries(allInquiries);
 

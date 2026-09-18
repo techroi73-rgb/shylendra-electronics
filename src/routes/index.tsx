@@ -1566,37 +1566,55 @@ const REQUIREMENT_OPTIONS = [
 function EnquiryForm() {
  const [submitting, setSubmitting] = useState(false);
 
- const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
- e.preventDefault();
- const form = e.currentTarget;
- const data = Object.fromEntries(new FormData(form).entries()) as Record<string, string>;
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form).entries()) as Record<string, string>;
 
- // Minimal client-side validation
- if (!data.name?.trim() || !data.email?.trim() || !data.message?.trim()) {
- toast.error("Please fill in your name, email and message.");
- return;
- }
- if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
- toast.error("Please enter a valid email address.");
- return;
- }
+    // Minimal client-side validation
+    if (!data.name?.trim() || !data.email?.trim() || !data.message?.trim()) {
+      toast.error("Please fill in your name, email and message.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
 
- setSubmitting(true);
- try {
- // Backend will be wired to Supabase `contact_enquiries` in a follow-up phase.
- const key ="shylendra_enquiries_pending";
- const queue = JSON.parse(localStorage.getItem(key) ||"[]");
- queue.push({ ...data, submittedAt: new Date().toISOString() });
- localStorage.setItem(key, JSON.stringify(queue));
- await new Promise((r) => setTimeout(r, 400));
- toast.success("Thanks! Our team will get back to you within one working day.");
- form.reset();
-  } catch {
-    toast.error("Something went wrong. Please try again or call our sales line.");
-  } finally {
+    setSubmitting(true);
+    const payload = {
+      name: data.name.trim(),
+      company: data.company || "",
+      email: data.email.trim(),
+      phone: data.phone || "",
+      service_or_product: `${data.industry || "General Industry"} — ${data.requirement || "Enquiry"}`,
+      message: data.message.trim(),
+    };
+
+    try {
+      await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    } catch {}
+
+    try {
+      const existing = JSON.parse(localStorage.getItem("client_inquiries") || "[]");
+      existing.unshift({
+        id: Date.now(),
+        ...payload,
+        status: "new",
+        created_at: new Date().toISOString(),
+      });
+      localStorage.setItem("client_inquiries", JSON.stringify(existing));
+      window.dispatchEvent(new Event("shylendra_inquiries_changed"));
+    } catch {}
+
+    toast.success("Thanks! Our team will get back to you within one working day.");
+    form.reset();
     setSubmitting(false);
-  }
-};
+  };
 
   return (
     <section id="enquiry-form" className="bg-secondary/60 py-8 sm:py-16 md:py-24">

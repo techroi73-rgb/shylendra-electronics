@@ -509,19 +509,20 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
     // ----------------------------------------------------
     if (pathname === "/api/contact" && request.method === "POST") {
       const body = await request.json();
-      const { name, email, phone, company, service_or_product, message } = body;
-
-      if (!name || !email || !message) {
-        return new Response(JSON.stringify({ error: "Name, email and message are required" }), { status: 400 });
-      }
+      const name = body.name || body.fullName || "Website Visitor";
+      const email = body.email || "visitor@shylendraelectronics.in";
+      const phone = body.phone || body.mobile || body.contact || "";
+      const company = body.company || body.organization || "";
+      const service_or_product = body.service_or_product || body.brand || body.productName || body.sector || body.requirement || "Product & Technical Enquiry";
+      const message = body.message || body.requirement || body.details || `Enquiry for ${service_or_product}`;
 
       let inquiryRecord = {
         id: Date.now(),
         name,
         email,
-        phone: phone || "",
-        company: company || "",
-        service_or_product: service_or_product || "",
+        phone,
+        company,
+        service_or_product,
         message,
         status: "new",
         created_at: new Date().toISOString()
@@ -531,14 +532,14 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         const res = await query(
           `INSERT INTO contact_inquiries (name, email, phone, company, service_or_product, message)
            VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
-          [name, email, phone || "", company || "", service_or_product || "", message]
+          [name, email, phone, company, service_or_product, message]
         );
         if (res.rows && res.rows.length > 0) {
           inquiryRecord.id = res.rows[0].id;
           inquiryRecord.created_at = res.rows[0].created_at;
         }
       } catch (_dbErr) {
-        console.warn("Database offline during contact save, returning success for client/email storage");
+        console.warn("Database offline during contact save, returning success for client storage");
       }
 
       return new Response(JSON.stringify({ success: true, inquiry: inquiryRecord }), {
