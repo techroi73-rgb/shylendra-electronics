@@ -55,12 +55,15 @@ if (process.env.NODE_ENV !== "production") {
   globalThis.__pgPoolInstance = pool;
 }
 
+// Bind the original pool.query BEFORE any overrides to prevent infinite recursion
+const _rawQuery = pool.query.bind(pool);
+
 export async function query<R extends QueryResultRow = any>(
   text: string,
   params?: any[]
 ): Promise<QueryResult<R>> {
   const start = Date.now();
-  const res = await pool.query<R>(text, params);
+  const res = await _rawQuery(text, params) as QueryResult<R>;
   const duration = Date.now() - start;
   if (process.env.NODE_ENV === "development") {
     console.log("[PostgreSQL Query]", { text, duration, rows: res.rowCount });
@@ -97,4 +100,6 @@ export async function testDatabaseConnection(): Promise<{
   }
 }
 
-export default Object.assign(pool, { query, pool, testDatabaseConnection });
+// Export pool as default — do NOT Object.assign query onto pool
+// (that would override pool.query causing infinite recursion)
+export default pool;
