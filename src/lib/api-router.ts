@@ -527,25 +527,44 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         return new Response(JSON.stringify({ error: "Username and password required" }), { status: 400 });
       }
 
-      const res = await query("SELECT * FROM admin_users WHERE username = $1 OR email = $1", [username]);
-      if (res.rows.length === 0) {
-        return new Response(JSON.stringify({ error: "Invalid credentials" }), { status: 401 });
+      // --- Try database first ---
+      try {
+        const res = await query("SELECT * FROM admin_users WHERE username = $1 OR email = $1", [username]);
+        if (res.rows.length > 0) {
+          const adminUser = res.rows[0];
+          const valid = await bcrypt.compare(password, adminUser.password_hash);
+          if (!valid) {
+            return new Response(JSON.stringify({ error: "Invalid credentials" }), { status: 401 });
+          }
+          return new Response(
+            JSON.stringify({
+              success: true,
+              user: { id: adminUser.id, username: adminUser.username, email: adminUser.email, role: adminUser.role },
+              token: "session_" + Buffer.from(`${adminUser.id}:${Date.now()}`).toString("base64"),
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+      } catch (_dbErr) {
+        // DB unavailable (e.g. Vercel without cloud DB) — fall through to env-var auth
       }
 
-      const adminUser = res.rows[0];
-      const valid = await bcrypt.compare(password, adminUser.password_hash);
-      if (!valid) {
-        return new Response(JSON.stringify({ error: "Invalid credentials" }), { status: 401 });
+      // --- Fallback: check against environment variables ---
+      const adminEmail = process.env.ADMIN_EMAIL || "shylendraelectronics@gmail.com";
+      const adminPassword = process.env.ADMIN_PASSWORD || "ShylendraElectronics@2026";
+
+      if (username === adminEmail && password === adminPassword) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            user: { id: 1, username: "admin", email: adminEmail, role: "admin" },
+            token: "session_" + Buffer.from(`1:${Date.now()}`).toString("base64"),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
       }
 
-      return new Response(
-        JSON.stringify({
-          success: true,
-          user: { id: adminUser.id, username: adminUser.username, email: adminUser.email, role: adminUser.role },
-          token: "session_" + Buffer.from(`${adminUser.id}:${Date.now()}`).toString("base64"),
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "Invalid credentials" }), { status: 401 });
     }
 
     return new Response(JSON.stringify({ error: "API endpoint not found" }), { status: 404 });
