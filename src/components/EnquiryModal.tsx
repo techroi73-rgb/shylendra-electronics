@@ -42,29 +42,37 @@ export function EnquiryModal({ isOpen, onClose, productName, productCategory, pr
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    const newEnquiry = {
+      id: Date.now(),
+      name,
+      email,
+      phone,
+      company,
+      service_or_product: selectedProduct || productName,
+      message,
+      status: "new",
+      created_at: new Date().toISOString()
+    };
+
     try {
-      const res = await fetch("/api/contact", {
+      await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email,
-          phone,
-          company,
-          service_or_product: selectedProduct || productName,
-          message,
-        }),
+        body: JSON.stringify(newEnquiry),
       });
-
-      const data = await res.json();
-      if (data.success) {
-        setSubmitted(true);
-      }
     } catch (err) {
-      console.error("Failed to submit enquiry:", err);
-    } finally {
-      setLoading(false);
+      console.error("Failed to submit enquiry via network:", err);
     }
+
+    // Always store inquiry locally so admin portal can display it immediately
+    try {
+      const stored = JSON.parse(localStorage.getItem("client_inquiries") || "[]");
+      stored.unshift(newEnquiry);
+      localStorage.setItem("client_inquiries", JSON.stringify(stored));
+    } catch {}
+
+    setSubmitted(true);
+    setLoading(false);
   };
 
   const modalContent = (

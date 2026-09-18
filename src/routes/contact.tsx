@@ -336,6 +336,17 @@ function ContactForm() {
       console.error("Failed sending contact enquiry to server:", err);
     }
 
+    try {
+      const stored = JSON.parse(localStorage.getItem("client_inquiries") || "[]");
+      stored.unshift({
+        id: Date.now(),
+        ...record,
+        status: "new",
+        created_at: new Date().toISOString()
+      });
+      localStorage.setItem("client_inquiries", JSON.stringify(stored));
+    } catch {}
+
     setSubmitted(true);
     setProductName("");
     try {

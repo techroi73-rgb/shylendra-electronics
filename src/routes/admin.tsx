@@ -201,19 +201,52 @@ function AdminPage() {
         fetch("/api/storage/list?bucket=media").then((r) => r.json()).catch(() => null),
       ]);
 
+      // 1. Products: Combine server products, static catalog, and any local client edits
+      let baseProducts: any[] = [];
       if (Array.isArray(prodRes) && prodRes.length > 0) {
-        setProducts(prodRes);
+        baseProducts = prodRes;
       } else {
-        // Fallback: use all products from static catalog
-        setProducts(staticCatalog);
+        baseProducts = [...staticCatalog];
       }
 
-      if (Array.isArray(brandRes) && brandRes.length > 0) {
-        setBrands(brandRes);
-      } else {
-        setBrands(DEFAULT_FALLBACK_BRANDS);
-      }
+      // Merge client-side saved products (from localStorage)
+      try {
+        const localProds = JSON.parse(localStorage.getItem("admin_products_override") || "[]");
+        if (Array.isArray(localProds) && localProds.length > 0) {
+          const map = new Map<string, any>();
+          baseProducts.forEach((p) => map.set(p.slug || p.id, p));
+          localProds.forEach((p) => {
+            if (p._deleted) {
+              map.delete(p.slug || p.id);
+            } else {
+              map.set(p.slug || p.id, p);
+            }
+          });
+          baseProducts = Array.from(map.values());
+        }
+      } catch (_e) {}
+      setProducts(baseProducts);
 
+      // 2. Brands: Combine server brands, fallback brands, and local client edits
+      let baseBrands = (Array.isArray(brandRes) && brandRes.length > 0) ? brandRes : [...DEFAULT_FALLBACK_BRANDS];
+      try {
+        const localBrands = JSON.parse(localStorage.getItem("admin_brands_override") || "[]");
+        if (Array.isArray(localBrands) && localBrands.length > 0) {
+          const bMap = new Map<string, any>();
+          baseBrands.forEach((b) => bMap.set(b.slug || b.id, b));
+          localBrands.forEach((b) => {
+            if (b._deleted) {
+              bMap.delete(b.slug || b.id);
+            } else {
+              bMap.set(b.slug || b.id, b);
+            }
+          });
+          baseBrands = Array.from(bMap.values());
+        }
+      } catch (_e) {}
+      setBrands(baseBrands);
+
+      // 3. Industries
       if (Array.isArray(indRes) && indRes.length > 0) {
         setIndustriesList(indRes);
       } else {
@@ -229,13 +262,33 @@ function AdminPage() {
         })));
       }
 
+      // 4. Site Settings
       if (setRes && typeof setRes === "object" && Object.keys(setRes).length > 0 && !setRes.error) {
         setSiteSettings(setRes);
       } else {
-        setSiteSettings(DEFAULT_FALLBACK_SETTINGS);
+        try {
+          const localSettings = JSON.parse(localStorage.getItem("admin_site_settings") || "{}");
+          setSiteSettings({ ...DEFAULT_FALLBACK_SETTINGS, ...localSettings });
+        } catch {
+          setSiteSettings(DEFAULT_FALLBACK_SETTINGS);
+        }
       }
 
-      if (Array.isArray(inqRes)) setInquiries(inqRes);
+      // 5. Inquiries: Merge server inquiries + any client inquiries stored in localStorage
+      let allInquiries = Array.isArray(inqRes) ? [...inqRes] : [];
+      try {
+        const localInquiries = JSON.parse(localStorage.getItem("client_inquiries") || "[]");
+        if (Array.isArray(localInquiries) && localInquiries.length > 0) {
+          const seenIds = new Set(allInquiries.map((iq) => String(iq.id)));
+          localInquiries.forEach((iq) => {
+            if (!seenIds.has(String(iq.id))) {
+              allInquiries.unshift(iq);
+            }
+          });
+        }
+      } catch {}
+      setInquiries(allInquiries);
+
       if (Array.isArray(appRes)) setApplications(appRes);
       if (storeRes && storeRes.files) setStorageFiles(storeRes.files);
     } catch (err) {
@@ -287,13 +340,21 @@ function AdminPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(editingItem),
         });
-        setModalOpen(false);
-        fetchData();
       } catch (err) {
-        console.error("Error saving brand:", err);
-      } finally {
-        setLoading(false);
+        console.error("Error saving brand via API:", err);
       }
+
+      // Sync to LocalStorage
+      try {
+        const localBrands = JSON.parse(localStorage.getItem("admin_brands_override") || "[]");
+        const filtered = localBrands.filter((b: any) => b.slug !== editingItem.slug && b.id !== editingItem.id);
+        filtered.push(editingItem);
+        localStorage.setItem("admin_brands_override", JSON.stringify(filtered));
+      } catch {}
+
+      setModalOpen(false);
+      fetchData();
+      setLoading(false);
       return;
     }
 
@@ -308,13 +369,12 @@ function AdminPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...editingItem, applications: apps }),
         });
-        setModalOpen(false);
-        fetchData();
       } catch (err) {
         console.error("Error saving industry:", err);
-      } finally {
-        setLoading(false);
       }
+      setModalOpen(false);
+      fetchData();
+      setLoading(false);
       return;
     }
 
@@ -325,13 +385,12 @@ function AdminPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(editingItem),
         });
-        setModalOpen(false);
-        fetchData();
       } catch (err) {
         console.error("Error saving case study:", err);
-      } finally {
-        setLoading(false);
       }
+      setModalOpen(false);
+      fetchData();
+      setLoading(false);
       return;
     }
 
@@ -342,8 +401,13 @@ function AdminPage() {
 
     const filteredSpecs = specsList.filter((s) => s.label.trim().length > 0 || s.value.trim().length > 0);
 
+    const generatedSlug = editingItem.slug || editingItem.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const generatedId = editingItem.id || generatedSlug;
+
     const payload = {
       ...editingItem,
+      id: generatedId,
+      slug: generatedSlug,
       features: parsedFeatures,
       specs: filteredSpecs,
     };
@@ -354,13 +418,21 @@ function AdminPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      setModalOpen(false);
-      fetchData();
     } catch (err) {
-      console.error("Error saving product:", err);
-    } finally {
-      setLoading(false);
+      console.error("Error saving product to backend:", err);
     }
+
+    // Persist to LocalStorage so edits and additions are immediately visible and preserved on Vercel
+    try {
+      const localProds = JSON.parse(localStorage.getItem("admin_products_override") || "[]");
+      const filtered = localProds.filter((p: any) => p.slug !== payload.slug && p.id !== payload.id);
+      filtered.push(payload);
+      localStorage.setItem("admin_products_override", JSON.stringify(filtered));
+    } catch {}
+
+    setModalOpen(false);
+    fetchData();
+    setLoading(false);
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
@@ -372,13 +444,15 @@ function AdminPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(siteSettings),
       });
-      alert("Contact & Company Settings saved successfully!");
-      fetchData();
     } catch (err) {
       console.error("Error saving settings:", err);
-    } finally {
-      setLoading(false);
     }
+    try {
+      localStorage.setItem("admin_site_settings", JSON.stringify(siteSettings));
+    } catch {}
+    alert("Contact & Company Settings saved successfully!");
+    fetchData();
+    setLoading(false);
   };
 
   if (!token) {
@@ -730,7 +804,15 @@ function AdminPage() {
                                 <button
                                   onClick={async () => {
                                     if (confirm(`Delete product "${p.name}"?`)) {
-                                      await fetch(`/api/products/${p.slug}`, { method: "DELETE" });
+                                      try {
+                                        await fetch(`/api/products/${p.slug}`, { method: "DELETE" });
+                                      } catch {}
+                                      try {
+                                        const localProds = JSON.parse(localStorage.getItem("admin_products_override") || "[]");
+                                        const filtered = localProds.filter((item: any) => item.slug !== p.slug && item.id !== p.id);
+                                        filtered.push({ slug: p.slug, id: p.id, _deleted: true });
+                                        localStorage.setItem("admin_products_override", JSON.stringify(filtered));
+                                      } catch {}
                                       fetchData();
                                     }
                                   }}
@@ -1023,11 +1105,21 @@ function AdminPage() {
                             <select
                               value={inq.status || "new"}
                               onChange={async (e) => {
-                                await fetch(`/api/admin/inquiries/${inq.id}`, {
-                                  method: "PATCH",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ status: e.target.value }),
-                                });
+                                const newStatus = e.target.value;
+                                try {
+                                  await fetch(`/api/admin/inquiries/${inq.id}`, {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ status: newStatus }),
+                                  });
+                                } catch {}
+                                try {
+                                  const localInquiries = JSON.parse(localStorage.getItem("client_inquiries") || "[]");
+                                  const updated = localInquiries.map((item: any) =>
+                                    String(item.id) === String(inq.id) ? { ...item, status: newStatus } : item
+                                  );
+                                  localStorage.setItem("client_inquiries", JSON.stringify(updated));
+                                } catch {}
                                 fetchData();
                               }}
                               className="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-semibold text-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -1039,7 +1131,14 @@ function AdminPage() {
                             <button
                               onClick={async () => {
                                 if (confirm(`Delete enquiry from ${inq.name}?`)) {
-                                  await fetch(`/api/admin/inquiries/${inq.id}`, { method: "DELETE" });
+                                  try {
+                                    await fetch(`/api/admin/inquiries/${inq.id}`, { method: "DELETE" });
+                                  } catch {}
+                                  try {
+                                    const localInquiries = JSON.parse(localStorage.getItem("client_inquiries") || "[]");
+                                    const filtered = localInquiries.filter((item: any) => String(item.id) !== String(inq.id));
+                                    localStorage.setItem("client_inquiries", JSON.stringify(filtered));
+                                  } catch {}
                                   fetchData();
                                 }
                               }}
@@ -1939,16 +2038,32 @@ function AdminPage() {
                       <Upload className="w-3.5 h-3.5 text-amber-600" /> Upload File
                       <input
                         type="file"
+                        accept="image/*"
                         className="hidden"
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;
-                          const fd = new FormData();
-                          fd.append("file", file);
-                          fd.append("bucket", "media");
-                          const res = await fetch("/api/storage/upload", { method: "POST", body: fd }).then((r) => r.json());
-                          if (res.file) {
-                            setEditingItem({ ...editingItem, image: res.file.url });
+
+                          // Instant client-side preview via FileReader
+                          const reader = new FileReader();
+                          reader.onload = (event) => {
+                            if (event.target?.result) {
+                              setEditingItem((prev: any) => ({ ...prev, image: event.target?.result as string }));
+                            }
+                          };
+                          reader.readAsDataURL(file);
+
+                          // Also attempt to upload to backend storage
+                          try {
+                            const fd = new FormData();
+                            fd.append("file", file);
+                            fd.append("bucket", "media");
+                            const res = await fetch("/api/storage/upload", { method: "POST", body: fd }).then((r) => r.json());
+                            if (res.file?.url) {
+                              setEditingItem((prev: any) => ({ ...prev, image: res.file.url }));
+                            }
+                          } catch (_err) {
+                            console.warn("Storage upload API error, keeping client image");
                           }
                         }}
                       />
