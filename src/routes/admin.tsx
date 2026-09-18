@@ -615,7 +615,7 @@ function AdminPage() {
                           <tr key={p.id || p.slug} className="hover:bg-slate-50 transition-colors">
                             <td className="px-6 py-4">
                               <img
-                                src={p.image || "/assets/product-placeholder.png"}
+                                src={(p.image || "").replace(/^\/src\/assets\//, "/assets/") || "/assets/product-placeholder.png"}
                                 alt={p.name}
                                 onError={(e) => { (e.target as HTMLImageElement).src = "/assets/product-placeholder.png"; }}
                                 className="w-12 h-12 object-contain bg-slate-50 rounded-lg p-1 border border-slate-200 shadow-sm"
