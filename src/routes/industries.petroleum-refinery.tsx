@@ -1,59 +1,61 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { CheckCircle2 } from "lucide-react";
 import { SiteLayout } from "../components/layout/SiteLayout";
 import { PageHero } from "../components/PageHero";
 import { AnimatedIndustryBanner } from "../components/AnimatedIndustryBanner";
 import { petroleumRefineryCategories } from "../components/PetroleumRefinerySection";
+import { EnquiryModal } from "../components/EnquiryModal";
 
 import heroPetroleumRefinery from "../assets/hero-petroleum-refinery.png";
 import bannerAsset from "../assets/petroleum-refinery-banner.jpg";
 
 export const Route = createFileRoute("/industries/petroleum-refinery")({
- head: () => ({
- meta: [
- { title: "Petroleum & Refinery Testing Solutions — Shylendra Electronics" },
- {
- name: "description",
- content:
- "Intrinsically safe multimeters, Ex-proof voltage testers, thermal imagers and electrical audit instruments for oil & gas refineries.",
- },
- { property: "og:title", content: "Petroleum & Refinery Testing Solutions — Shylendra Electronics" },
- {
- property: "og:description",
- content:
- "Intrinsically safe test & measurement instruments for hazardous environments in petroleum, oil and chemical refineries.",
- },
- ],
- }),
- component: PetroleumRefineryPage,
+  head: () => ({
+    meta: [
+      { title: "Petroleum & Refinery Testing Solutions — Shylendra Electronics" },
+      {
+        name: "description",
+        content:
+          "Intrinsically safe multimeters, Ex-proof voltage testers, thermal imagers and electrical audit instruments for oil & gas refineries.",
+      },
+      { property: "og:title", content: "Petroleum & Refinery Testing Solutions — Shylendra Electronics" },
+      {
+        property: "og:description",
+        content:
+          "Intrinsically safe test & measurement instruments for hazardous environments in petroleum, oil and chemical refineries.",
+      },
+    ],
+  }),
+  component: PetroleumRefineryPage,
 });
 
 function PetroleumRefineryPage() {
- const category = petroleumRefineryCategories[0];
+  const category = petroleumRefineryCategories[0];
+  const [modalOpen, setModalOpen] = useState(false);
+  const [enquiryProduct, setEnquiryProduct] = useState<{ title: string; category?: string }>({
+    title: "",
+    category: "",
+  });
 
- const scrollToEnquiry = (subject: string) => {
- try {
- sessionStorage.setItem("enquirySubject", subject);
- } catch {
- /* ignore */
- }
- const el = document.getElementById("enquiry-form");
- if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
- };
+  const handleRequestQuote = (title: string, catName: string) => {
+    setEnquiryProduct({ title, category: catName });
+    setModalOpen(true);
+  };
 
- return (
- <SiteLayout>
- <PageHero
- bgImage={heroPetroleumRefinery}
- eyebrow="Industry Sector"
- title="Petroleum & Refinery Testing Solutions"
- description="Intrinsically-safe and Ex-rated test instruments for petroleum, oil & gas and refinery hazardous-area maintenance."
- crumbs={[
- { label: "Home", to: "/" },
- { label: "Industries", to: "/industries" },
- { label: "Petroleum & Refinery" },
- ]}
- />
+  return (
+    <SiteLayout>
+      <PageHero
+        bgImage={heroPetroleumRefinery}
+        eyebrow="Industry Sector"
+        title="Petroleum & Refinery Testing Solutions"
+        description="Intrinsically-safe and Ex-rated test instruments for petroleum, oil & gas and refinery hazardous-area maintenance."
+        crumbs={[
+          { label: "Home", to: "/" },
+          { label: "Industries", to: "/industries" },
+          { label: "Petroleum & Refinery" },
+        ]}
+      />
 
  <section className="bg-[#F7F9FC] px-6 py-8 md:py-10">
  <div className="container-page">
@@ -126,21 +128,27 @@ function PetroleumRefineryPage() {
  </li>
  ))}
  </ul>
- <div className="mt-6 flex items-center gap-3">
- <button
- type="button"
- onClick={() => scrollToEnquiry(`${p.quoteSubject} (${category.name})`)}
- className="w-full rounded-lg bg-[#062653] px-4 py-2.5 text-center text-[13px] font-semibold text-white transition hover:bg-[#071D49]"
- >
- Request Quote
- </button>
- </div>
- </div>
- </article>
- ))}
- </div>
- </div>
- </section>
- </SiteLayout>
- );
+              <button
+                type="button"
+                onClick={() => handleRequestQuote(p.title, category.name)}
+                className="w-full rounded-lg bg-[#062653] px-4 py-2.5 text-center text-[13px] font-semibold text-white transition hover:bg-[#071D49]"
+              >
+                Request Quote
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+      </div>
+      </section>
+
+      <EnquiryModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        productName={enquiryProduct.title}
+        productCategory={`Petroleum & Refinery / ${enquiryProduct.category || category.name}`}
+        price="Contact for OEM Price"
+      />
+    </SiteLayout>
+  );
 }

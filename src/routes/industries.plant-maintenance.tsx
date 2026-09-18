@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { CheckCircle2 } from "lucide-react";
 import { SiteLayout } from "../components/layout/SiteLayout";
 import { PageHero } from "../components/PageHero";
 import { AnimatedIndustryBanner } from "../components/AnimatedIndustryBanner";
 import { plantMaintenanceCategories } from "../components/PlantMaintenanceSection";
+import { EnquiryModal } from "../components/EnquiryModal";
 
 import heroPlantMaintenance from "../assets/hero-plant-maintenance.png";
 import bannerAsset from "../assets/plant-maintenance-banner.jpg";
@@ -30,15 +32,15 @@ export const Route = createFileRoute("/industries/plant-maintenance")({
 
 function PlantMaintenancePage() {
  const category = plantMaintenanceCategories[0];
+ const [modalOpen, setModalOpen] = useState(false);
+ const [enquiryProduct, setEnquiryProduct] = useState<{ title: string; category?: string }>({
+ title: "",
+ category: "",
+ });
 
- const scrollToEnquiry = (subject: string) => {
- try {
- sessionStorage.setItem("enquirySubject", subject);
- } catch {
- /* ignore */
- }
- const el = document.getElementById("enquiry-form");
- if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+ const handleRequestQuote = (title: string, catName: string) => {
+ setEnquiryProduct({ title, category: catName });
+ setModalOpen(true);
  };
 
  return (
@@ -129,7 +131,7 @@ function PlantMaintenancePage() {
  <div className="mt-6 flex items-center gap-3">
  <button
  type="button"
- onClick={() => scrollToEnquiry(`${p.quoteSubject} (${category.name})`)}
+ onClick={() => handleRequestQuote(p.title, category.name)}
  className="w-full rounded-lg bg-[#062653] px-4 py-2.5 text-center text-[13px] font-semibold text-white transition hover:bg-[#071D49]"
  >
  Request Quote
@@ -141,6 +143,14 @@ function PlantMaintenancePage() {
  </div>
  </div>
  </section>
+
+ <EnquiryModal
+ isOpen={modalOpen}
+ onClose={() => setModalOpen(false)}
+ productName={enquiryProduct.title}
+ productCategory={`Plant Maintenance / ${enquiryProduct.category || category.name}`}
+ price="Contact for OEM Price"
+ />
  </SiteLayout>
  );
 }

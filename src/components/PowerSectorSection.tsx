@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from"react";
 import { Link } from"@tanstack/react-router";
 import { ArrowRight, ChevronLeft, ChevronRight, CheckCircle2 } from"lucide-react";
+import { EnquiryModal } from "./EnquiryModal";
 
 import bannerAsset from"../assets/power-sector-banner.jpg";
 // Generating Plant
@@ -288,14 +289,15 @@ export function PowerSectorSection({ stackButtons = false }: { stackButtons?: bo
     return [...dbProds, ...remainingStatic];
   }, [active, activeId, liveProducts]);
 
-  const scrollToEnquiry = (subject: string) => {
-    try {
-      sessionStorage.setItem("enquirySubject", subject);
-    } catch {
-      /* ignore */
-    }
-    const el = document.getElementById("enquiry-form");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  const [modalOpen, setModalOpen] = useState(false);
+  const [enquiryProduct, setEnquiryProduct] = useState<{ title: string; category?: string }>({
+    title: "",
+    category: "",
+  });
+
+  const handleRequestQuote = (title: string, catName: string) => {
+    setEnquiryProduct({ title, category: catName });
+    setModalOpen(true);
   };
 
   return (
@@ -388,9 +390,18 @@ export function PowerSectorSection({ stackButtons = false }: { stackButtons?: bo
           key={active.id}
           products={currentProducts}
           categoryName={active.name}
-          onQuote={(title) => scrollToEnquiry(`${title} (${active.name})`)}
+          onQuote={(title) => handleRequestQuote(title, active.name)}
         />
       </div>
+
+      <EnquiryModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        productName={enquiryProduct.title}
+        productCategory={`Power Sector / ${enquiryProduct.category || active.name}`}
+        price="Contact for OEM Price"
+      />
+
       <style>{`
         @keyframes psFadeUp {
           from { opacity: 0; transform: translateY(8px); }
