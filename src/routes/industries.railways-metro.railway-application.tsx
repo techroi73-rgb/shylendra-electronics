@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { ArrowRight, CheckCircle2, TrainFront, ShieldCheck, Zap, Download } from "lucide-react";
 import { SiteLayout } from "../components/layout/SiteLayout";
+import { EnquiryModal } from "../components/EnquiryModal";
 import relayRdso from "../assets/product-relay-rdso.png";
 import irTester5kv from "../assets/product-ir-tester-5kv.png";
 import microOhmMeter from "../assets/product-micro-ohm-meter.png";
@@ -134,6 +136,12 @@ const railwayProducts: RailwayProduct[] = [
 ];
 
 function RailwayApplicationPage() {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<{ name: string; category?: string }>({
+    name: "",
+    category: "",
+  });
+
   return (
     <SiteLayout>
       {/* Hero Section */}
@@ -246,12 +254,16 @@ function RailwayApplicationPage() {
                     >
                       View Details
                     </Link>
-                    <Link
-                      to="/contact"
-                      className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-[#061A30] transition hover:bg-slate-50"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedProduct({ name: p.name, category: p.category });
+                        setModalOpen(true);
+                      }}
+                      className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-[#061A30] transition hover:bg-[#0050FF] hover:text-white cursor-pointer"
                     >
                       Enquire
-                    </Link>
+                    </button>
                   </div>
                 </div>
               </article>
@@ -279,6 +291,13 @@ function RailwayApplicationPage() {
           </Link>
         </div>
       </section>
+
+      <EnquiryModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        productName={selectedProduct.name}
+        productCategory={selectedProduct.category}
+      />
     </SiteLayout>
   );
 }

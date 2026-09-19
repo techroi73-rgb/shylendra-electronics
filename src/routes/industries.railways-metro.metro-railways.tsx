@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { SiteLayout } from "../components/layout/SiteLayout";
+import { EnquiryModal } from "../components/EnquiryModal";
 import thirdRailVde from "../assets/product-3rd-rail-vde.png";
 import multisafeVd from "../assets/product-multisafe-vd.png";
 
@@ -69,6 +71,12 @@ const products: Product[] = [
 ];
 
 function MetroRailwaysPage() {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<{ name: string; category?: string }>({
+    name: "",
+    category: "",
+  });
+
   return (
     <SiteLayout>
       {/* Hero */}
@@ -165,12 +173,16 @@ function MetroRailwaysPage() {
                     >
                       View Details
                     </Link>
-                    <Link
-                      to="/contact"
-                      className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-[#061A30] transition hover:bg-slate-50"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedProduct({ name: p.name, category: p.category });
+                        setModalOpen(true);
+                      }}
+                      className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-[#061A30] transition hover:bg-[#E71920] hover:text-white cursor-pointer"
                     >
                       Enquire
-                    </Link>
+                    </button>
                   </div>
                 </div>
               </article>
@@ -196,6 +208,13 @@ function MetroRailwaysPage() {
           </Link>
         </div>
       </section>
+
+      <EnquiryModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        productName={selectedProduct.name}
+        productCategory={selectedProduct.category}
+      />
     </SiteLayout>
   );
 }
