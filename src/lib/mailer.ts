@@ -9,6 +9,24 @@ export interface SmtpConfig {
   pass: string;
   from: string;
   to: string;
+  mode: "testing" | "production";
+}
+
+export interface EnquiryNotificationPayload {
+  id?: string | number;
+  name: string;
+  email: string;
+  phone?: string;
+  company?: string;
+  city?: string;
+  service_or_product?: string;
+  category?: string;
+  sku?: string;
+  quantity?: string | number;
+  requirement_type?: string;
+  message?: string;
+  source_url?: string;
+  created_at?: string;
 }
 
 export async function getSmtpConfig(): Promise<SmtpConfig> {
@@ -16,18 +34,31 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
   let host = process.env.SMTP_HOST || "ns1.sslsecure.co.in";
   let port = parseInt(process.env.SMTP_PORT || "465", 10);
   let secure = process.env.SMTP_SECURE === "false" ? false : port === 465;
-  let user = process.env.SMTP_USER || "";
-  let pass = process.env.SMTP_PASS || "";
+  let user = process.env.SMTP_USER || process.env.SMTP_EMAIL || "";
+  let pass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || "";
   let from = process.env.SMTP_FROM || "";
-  let to = process.env.SMTP_TO || "smithag302@gmail.com";
+
+  // Mode: "testing" sends to smithag302@gmail.com; "production" sends to info@shylendraelectronics.in
+  let mode: "testing" | "production" =
+    (process.env.EMAIL_MODE || "").toLowerCase() === "testing" ? "testing" : "production";
 
   // Check database site_settings for overrides
   try {
     const res = await query(
-      "SELECT key, value FROM site_settings WHERE key IN ('smtp_host', 'smtp_port', 'smtp_secure', 'smtp_user', 'smtp_pass', 'smtp_from', 'smtp_to', 'contact_email')"
+      `SELECT key, value FROM site_settings WHERE key IN (
+        'smtp_host', 'smtp_port', 'smtp_secure', 'smtp_user', 'smtp_pass', 
+        'smtp_from', 'smtp_to', 'email_mode', 'contact_email'
+      )`
     );
     const map = new Map<string, string>();
     res.rows.forEach((r) => map.set(r.key, r.value));
+
+    if (map.get("email_mode")) {
+      const dbMode = map.get("email_mode")!.toLowerCase();
+      if (dbMode === "testing" || dbMode === "production") {
+        mode = dbMode;
+      }
+    }
 
     if (map.get("smtp_host")) host = map.get("smtp_host")!;
     if (map.get("smtp_port")) port = parseInt(map.get("smtp_port")!, 10);
@@ -35,15 +66,23 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
     if (map.get("smtp_user")) user = map.get("smtp_user")!;
     if (map.get("smtp_pass")) pass = map.get("smtp_pass")!;
     if (map.get("smtp_from")) from = map.get("smtp_from")!;
-    if (map.get("smtp_to")) to = map.get("smtp_to")!;
-    if (!from) from = user || map.get("contact_email") || "info@shylendraelectronics.in";
   } catch (_err) {
     // Database fallback
   }
 
-  if (!from) from = user || "info@shylendraelectronics.in";
+  // Recipient resolution strictly based on EMAIL_MODE
+  let to = "info@shylendraelectronics.in";
+  if (mode === "testing") {
+    to = process.env.TEST_EMAIL || map.get("test_email") || "smithag302@gmail.com";
+  } else {
+    to = process.env.EMAIL_TO || map.get("smtp_to") || map.get("contact_email") || "info@shylendraelectronics.in";
+  }
 
-  return { host, port, secure, user, pass, from, to };
+  if (!from) {
+    from = user || "info@shylendraelectronics.in";
+  }
+
+  return { host, port, secure, user, pass, from, to, mode };
 }
 
 export async function createTransporter(customConfig?: Partial<SmtpConfig>) {
@@ -55,11 +94,11 @@ export async function createTransporter(customConfig?: Partial<SmtpConfig>) {
     secure: config.secure,
     auth: config.user && config.pass ? { user: config.user, pass: config.pass } : undefined,
     tls: {
-      rejectUnauthorized: false, // Prevents self-signed cert rejections
+      rejectUnauthorized: false, // Prevents self-signed or hosting proxy certificate rejections
     },
-    pool: true,
-    maxConnections: 3,
-    maxMessages: 50,
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
   });
 
   return { transporter, config };
@@ -68,46 +107,55 @@ export async function createTransporter(customConfig?: Partial<SmtpConfig>) {
 /**
  * Sends an email notification when a new customer enquiry is submitted anywhere on the site.
  * Designed with strict anti-spam formatting:
- * - Proper Reply-To header pointing to client email
- * - Clean multipart text + HTML
+ * - Proper Reply-To header pointing to the client's submitted email address
+ * - Clean multipart text + responsive HTML
  * - Standard headers preventing spam classifier flags
  */
-export async function sendEnquiryNotification(inquiry: {
-  name: string;
-  email: string;
-  phone?: string;
-  company?: string;
-  service_or_product?: string;
-  message?: string;
-  id?: string | number;
-  created_at?: string;
-}): Promise<{ success: boolean; messageId?: string; error?: string }> {
+export async function sendEnquiryNotification(
+  inquiry: EnquiryNotificationPayload
+): Promise<{ success: boolean; messageId?: string; error?: string; recipient?: string; mode?: string }> {
   try {
     const { transporter, config } = await createTransporter();
 
     if (!config.user || !config.pass) {
-      console.warn("[Mailer] SMTP credentials not set (user/pass missing). Email skipped.");
-      return { success: false, error: "SMTP credentials not configured (user/pass required)" };
+      console.warn("[Mailer] SMTP credentials not set (user/pass missing). Email notification skipped.");
+      return {
+        success: false,
+        error: "SMTP credentials not configured on server (SMTP_USER / SMTP_PASS required)",
+        recipient: config.to,
+        mode: config.mode,
+      };
     }
 
-    const recipient = config.to || "smithag302@gmail.com";
+    const recipient = config.to;
     const dateStr = inquiry.created_at
       ? new Date(inquiry.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
       : new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 
-    const subject = `[New Website Enquiry] ${inquiry.service_or_product || "General Enquiry"} — ${inquiry.name}`;
+    const isTestMode = config.mode === "testing";
+    const subjectPrefix = isTestMode ? "[TEST ENQUIRY]" : "[New Customer Enquiry]";
+    const subject = `${subjectPrefix} ${inquiry.service_or_product || "General Requirement"} — ${inquiry.name}`;
 
     // Plain text alternative for high deliverability
-    const plainText = `NEW WEBSITE ENQUIRY - SHYLENDRA ELECTRONICS
+    const plainText = `==================================================
+SHYLENDRA ELECTRONICS — ${isTestMode ? "TEST ENQUIRY NOTIFICATION" : "CUSTOMER ENQUIRY"}
 ==================================================
-Date: ${dateStr} IST
-Customer Name: ${inquiry.name}
+Mode: ${config.mode.toUpperCase()}
+Recipient: ${recipient}
+Date & Time: ${dateStr} IST
+${inquiry.source_url ? `Source Page: ${inquiry.source_url}\n` : ""}
+CUSTOMER DETAILS:
+--------------------------------------------------
+Name: ${inquiry.name}
 Email: ${inquiry.email}
 Phone: ${inquiry.phone || "Not provided"}
 Company: ${inquiry.company || "Not provided"}
-Service / Product: ${inquiry.service_or_product || "General Requirement"}
-
-MESSAGE / REQUIREMENT:
+${inquiry.city ? `City: ${inquiry.city}\n` : ""}
+REQUIREMENT / PRODUCT:
+--------------------------------------------------
+Requirement: ${inquiry.service_or_product || "General Requirement"}
+${inquiry.category ? `Category: ${inquiry.category}\n` : ""}${inquiry.sku ? `SKU / Model: ${inquiry.sku}\n` : ""}${inquiry.quantity ? `Quantity: ${inquiry.quantity}\n` : ""}
+CUSTOMER MESSAGE:
 --------------------------------------------------
 ${inquiry.message || "No additional message provided."}
 
@@ -127,12 +175,27 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
     <!-- Header -->
     <tr>
       <td style="background-color: #061A30; padding: 24px 32px; border-bottom: 4px solid #E82027;">
-        <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.5px;">
-          SHYLENDRA ELECTRONICS
-        </h1>
-        <p style="color: #94a3b8; margin: 6px 0 0; font-size: 13px;">
-          New Website Customer Enquiry
-        </p>
+        <table width="100%" border="0" cellspacing="0" cellpadding="0">
+          <tr>
+            <td>
+              <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.5px;">
+                SHYLENDRA ELECTRONICS
+              </h1>
+              <p style="color: #94a3b8; margin: 6px 0 0; font-size: 13px;">
+                New Website Customer Enquiry
+              </p>
+            </td>
+            ${
+              isTestMode
+                ? `<td align="right">
+                    <span style="background-color: #fef08a; color: #854d0e; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 9999px; text-transform: uppercase; border: 1px solid #facc15;">
+                      TEST MODE
+                    </span>
+                  </td>`
+                : ""
+            }
+          </tr>
+        </table>
       </td>
     </tr>
 
@@ -141,13 +204,16 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
       <td style="padding: 28px 32px;">
         <div style="background-color: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px;">
           <p style="margin: 0; font-size: 14px; font-weight: 600; color: #1e40af;">
-            Requirement: ${escapeHtml(inquiry.service_or_product || "General Enquiry")}
+            Requirement: ${escapeHtml(inquiry.service_or_product || "General Requirement")}
           </p>
           <p style="margin: 4px 0 0; font-size: 12px; color: #64748b;">
-            Submitted: ${dateStr} IST
+            Submitted: ${dateStr} IST ${inquiry.source_url ? `&bull; Source: ${escapeHtml(inquiry.source_url)}` : ""}
           </p>
         </div>
 
+        <h3 style="margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 700;">
+          Customer Information
+        </h3>
         <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 24px;">
           <tr>
             <td width="35%" style="padding: 8px 0; font-size: 13px; font-weight: 600; color: #64748b;">Customer Name:</td>
@@ -162,15 +228,49 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
           <tr>
             <td style="padding: 8px 0; font-size: 13px; font-weight: 600; color: #64748b; border-top: 1px solid #f1f5f9;">Phone Number:</td>
             <td style="padding: 8px 0; font-size: 14px; color: #0f172a; border-top: 1px solid #f1f5f9;">
-              ${inquiry.phone ? `<a href="tel:${escapeHtml(inquiry.phone)}" style="color: #0f172a; text-decoration: none; font-weight: 600;">${escapeHtml(inquiry.phone)}</a>` : '<span style="color: #94a3b8;">Not provided</span>'}
+              ${
+                inquiry.phone
+                  ? `<a href="tel:${escapeHtml(inquiry.phone)}" style="color: #0f172a; text-decoration: none; font-weight: 600;">${escapeHtml(inquiry.phone)}</a>`
+                  : '<span style="color: #94a3b8;">Not provided</span>'
+              }
             </td>
           </tr>
           <tr>
-            <td style="padding: 8px 0; font-size: 13px; font-weight: 600; color: #64748b; border-top: 1px solid #f1f5f9;">Company:</td>
+            <td style="padding: 8px 0; font-size: 13px; font-weight: 600; color: #64748b; border-top: 1px solid #f1f5f9;">Company Name:</td>
             <td style="padding: 8px 0; font-size: 14px; color: #0f172a; border-top: 1px solid #f1f5f9;">
               ${escapeHtml(inquiry.company || "Not provided")}
             </td>
           </tr>
+          ${
+            inquiry.city
+              ? `<tr>
+                  <td style="padding: 8px 0; font-size: 13px; font-weight: 600; color: #64748b; border-top: 1px solid #f1f5f9;">City / Location:</td>
+                  <td style="padding: 8px 0; font-size: 14px; color: #0f172a; border-top: 1px solid #f1f5f9;">
+                    ${escapeHtml(inquiry.city)}
+                  </td>
+                </tr>`
+              : ""
+          }
+          ${
+            inquiry.sku
+              ? `<tr>
+                  <td style="padding: 8px 0; font-size: 13px; font-weight: 600; color: #64748b; border-top: 1px solid #f1f5f9;">Product SKU:</td>
+                  <td style="padding: 8px 0; font-size: 14px; color: #0f172a; border-top: 1px solid #f1f5f9;">
+                    ${escapeHtml(inquiry.sku)}
+                  </td>
+                </tr>`
+              : ""
+          }
+          ${
+            inquiry.quantity
+              ? `<tr>
+                  <td style="padding: 8px 0; font-size: 13px; font-weight: 600; color: #64748b; border-top: 1px solid #f1f5f9;">Quantity:</td>
+                  <td style="padding: 8px 0; font-size: 14px; color: #0f172a; border-top: 1px solid #f1f5f9;">
+                    ${escapeHtml(String(inquiry.quantity))}
+                  </td>
+                </tr>`
+              : ""
+          }
         </table>
 
         <!-- Message Box -->
@@ -186,7 +286,7 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
         <div style="margin-top: 24px; text-align: center;">
           <a href="mailto:${escapeHtml(inquiry.email)}?subject=Re: ${encodeURIComponent(inquiry.service_or_product || "Your Enquiry with Shylendra Electronics")}"
              style="display: inline-block; background-color: #E82027; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; box-shadow: 0 2px 6px rgba(232, 32, 39, 0.3);">
-            Reply to ${escapeHtml(inquiry.name)}
+            Reply Directly to Customer (${escapeHtml(inquiry.name)})
           </a>
         </div>
       </td>
@@ -195,7 +295,7 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
     <!-- Footer -->
     <tr>
       <td style="background-color: #f8fafc; padding: 18px 32px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #94a3b8;">
-        This is an automated notification sent to <strong style="color: #64748b;">${escapeHtml(recipient)}</strong>.<br/>
+        This automated notification was sent to <strong style="color: #64748b;">${escapeHtml(recipient)}</strong> (${config.mode} mode).<br/>
         Shylendra Electronics &bull; Authorized Test & Measurement Instruments &bull; Bangalore, India
       </td>
     </tr>
@@ -217,21 +317,66 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
       },
     });
 
-    console.log("[Mailer] Enquiry email sent successfully:", info.messageId);
-    return { success: true, messageId: info.messageId };
+    console.log(`[Mailer] Enquiry email dispatched successfully to ${recipient}. MessageId: ${info.messageId}`);
+    return {
+      success: true,
+      messageId: info.messageId,
+      recipient,
+      mode: config.mode,
+    };
   } catch (err: any) {
     console.error("[Mailer] Failed to send enquiry email:", err.message);
-    return { success: false, error: err.message };
+    return {
+      success: false,
+      error: err.message,
+      recipient: (await getSmtpConfig().catch(() => null))?.to,
+    };
   }
 }
 
 /**
- * Sends a test email to verify that SMTP settings are functional
+ * Safe backend SMTP connection and handshake verification
+ */
+export async function verifySmtpConnection(customConfig?: Partial<SmtpConfig>): Promise<{
+  success: boolean;
+  host: string;
+  port: number;
+  secure: boolean;
+  authenticated: boolean;
+  message?: string;
+  error?: string;
+}> {
+  try {
+    const { transporter, config } = await createTransporter(customConfig);
+    await transporter.verify();
+    return {
+      success: true,
+      host: config.host,
+      port: config.port,
+      secure: config.secure,
+      authenticated: Boolean(config.user && config.pass),
+      message: `SMTP connection and handshake on ${config.host}:${config.port} (${config.secure ? "SSL/TLS" : "StartTLS"}) verified successfully.`,
+    };
+  } catch (err: any) {
+    const config = { ...(await getSmtpConfig()), ...(customConfig || {}) };
+    return {
+      success: false,
+      host: config.host,
+      port: config.port,
+      secure: config.secure,
+      authenticated: false,
+      error: err.message,
+    };
+  }
+}
+
+/**
+ * Sends a test email to verify that SMTP settings and delivery are functional
  */
 export async function sendTestEmail(
   targetEmail: string = "smithag302@gmail.com",
   customConfig?: Partial<SmtpConfig>
-): Promise<{ success: boolean; messageId?: string; error?: string }> {
+): Promise<{ success: boolean; messageId?: string; error?: string; target?: string }> {
   try {
     const { transporter, config } = await createTransporter(customConfig);
 
@@ -246,8 +391,8 @@ export async function sendTestEmail(
     const info = await transporter.sendMail({
       from: `"Shylendra Electronics" <${config.from}>`,
       to: targetEmail,
-      subject: "Test Email: Shylendra Electronics SMTP Setup Verified",
-      text: `Hello!\n\nThis is a test email confirming that SMTP is configured and working properly on Shylendra Electronics.\n\nServer: ${config.host}\nPort: ${config.port}\nSecurity: ${config.secure ? "SSL" : "StartTLS"}\nSent At: ${testTime} IST\n\nAll incoming website enquiries will now be automatically routed to this mailbox.`,
+      subject: `[SMTP Test] Shylendra Electronics Email Setup Verified (${config.port})`,
+      text: `Hello!\n\nThis is a test email confirming that SMTP is configured and working properly on Shylendra Electronics.\n\nServer: ${config.host}\nPort: ${config.port}\nSecurity: ${config.secure ? "SSL/TLS" : "StartTLS"}\nSent At: ${testTime} IST\nTarget: ${targetEmail}\n\nAll incoming website enquiries will now be automatically routed to this mailbox.`,
       html: `<div style="font-family: Arial, sans-serif; padding: 20px; color: #1e293b;">
         <h2 style="color: #061A30; border-bottom: 3px solid #E82027; padding-bottom: 8px;">
           Shylendra Electronics &mdash; SMTP Test Successful
@@ -257,12 +402,12 @@ export async function sendTestEmail(
         </p>
         <table style="border-collapse: collapse; margin-top: 16px; font-size: 13px;">
           <tr><td style="padding: 6px 12px; font-weight: bold; background: #f1f5f9;">SMTP Host:</td><td style="padding: 6px 12px;">${escapeHtml(config.host)}</td></tr>
-          <tr><td style="padding: 6px 12px; font-weight: bold; background: #f1f5f9;">SMTP Port:</td><td style="padding: 6px 12px;">${config.port} (${config.secure ? "SSL" : "StartTLS"})</td></tr>
+          <tr><td style="padding: 6px 12px; font-weight: bold; background: #f1f5f9;">SMTP Port:</td><td style="padding: 6px 12px;">${config.port} (${config.secure ? "SSL/TLS" : "StartTLS"})</td></tr>
           <tr><td style="padding: 6px 12px; font-weight: bold; background: #f1f5f9;">Sent To:</td><td style="padding: 6px 12px;">${escapeHtml(targetEmail)}</td></tr>
           <tr><td style="padding: 6px 12px; font-weight: bold; background: #f1f5f9;">Timestamp:</td><td style="padding: 6px 12px;">${testTime} IST</td></tr>
         </table>
         <p style="margin-top: 20px; font-size: 13px; color: #64748b;">
-          All customer enquiries submitted across the entire website will now arrive directly into this inbox.
+          Incoming website customer enquiries will now be automatically routed to this recipient.
         </p>
       </div>`,
       headers: {
@@ -271,7 +416,7 @@ export async function sendTestEmail(
     });
 
     console.log("[Mailer] Test email sent:", info.messageId);
-    return { success: true, messageId: info.messageId };
+    return { success: true, messageId: info.messageId, target: targetEmail };
   } catch (err: any) {
     console.error("[Mailer] Test email failed:", err.message);
     return { success: false, error: err.message };

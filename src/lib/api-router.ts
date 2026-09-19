@@ -2,8 +2,7 @@ import { query, testDatabaseConnection, resolveDbHost } from "./db";
 import { getStorageFile, saveStorageFile, listStorageFiles, deleteStorageFile } from "./storage";
 import bcrypt from "bcryptjs";
 import { fallbackProducts, fallbackBrands } from "./static-fallback";
-import { caseStudies } from "../data/caseStudies";
-import { sendEnquiryNotification, sendTestEmail, getSmtpConfig } from "./mailer";
+import { sendEnquiryNotification, sendTestEmail, getSmtpConfig, verifySmtpConnection } from "./mailer";
 
 export async function handleApiRequest(request: Request): Promise<Response | null> {
   const url = new URL(request.url);
@@ -505,7 +504,8 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         smtp_user: "",
         smtp_pass: "",
         smtp_from: "info@shylendraelectronics.in",
-        smtp_to: "smithag302@gmail.com",
+        smtp_to: "info@shylendraelectronics.in",
+        email_mode: "production",
       };
 
       try {
@@ -525,12 +525,17 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
           settingsMap.whatsapp_number = defaultSettings.whatsapp_number;
         }
 
-        return new Response(JSON.stringify({ ...defaultSettings, ...settingsMap }), {
+        const sanitizedSettings = { ...defaultSettings, ...settingsMap };
+        delete (sanitizedSettings as any).smtp_pass;
+
+        return new Response(JSON.stringify(sanitizedSettings), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });
       } catch (_err) {
-        return new Response(JSON.stringify(defaultSettings), {
+        const sanitizedDefault = { ...defaultSettings };
+        delete (sanitizedDefault as any).smtp_pass;
+        return new Response(JSON.stringify(sanitizedDefault), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });
@@ -605,49 +610,155 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
     // CONTACT & QUOTE INQUIRIES
     // ----------------------------------------------------
     if (pathname === "/api/contact" && request.method === "POST") {
-      const body = await request.json();
-      const name = body.name || body.fullName || "Website Visitor";
-      const email = body.email || "visitor@shylendraelectronics.in";
-      const phone = body.phone || body.mobile || body.contact || "";
-      const company = body.company || body.organization || "";
-      const service_or_product = body.service_or_product || body.brand || body.productName || body.sector || body.requirement || "Product & Technical Enquiry";
-      const message = body.message || body.requirement || body.details || `Enquiry for ${service_or_product}`;
+      let body: any = {};
+      try {
+        body = await request.json();
+      } catch (_err) {
+        return new Response(JSON.stringify({ error: "Invalid JSON payload" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
 
-      let inquiryRecord = {
+      // 1. Sanitize & trim inputs
+      const name = String(body.name || body.fullName || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const phone = String(body.phone || body.mobile || body.contact || "").trim();
+      const company = String(body.company || body.organization || "").trim();
+      const city = String(body.city || "").trim();
+      const service_or_product = String(
+        body.service_or_product || body.brand || body.productName || body.sector || body.requirement || "Product & Technical Enquiry"
+      ).trim();
+      const requirement_type = String(body.requirementType || body.requirement_type || "").trim();
+      const category = String(body.productCategory || body.category || "").trim();
+      const sku = String(body.sku || body.productSku || "").trim();
+      const quantity = String(body.quantity || "").trim();
+      const message = String(body.message || body.requirement || body.details || "").trim();
+      const source_url = String(body.source_url || body.sourceUrl || body.page || "").trim();
+
+      // 2. Strict backend validation
+      if (!name || name.length < 2) {
+        return new Response(
+          JSON.stringify({ error: "Please enter your name (at least 2 characters)." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!email || !emailRegex.test(email)) {
+        return new Response(
+          JSON.stringify({ error: "Please provide a valid email address." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      if (message.length > 5000) {
+        return new Response(
+          JSON.stringify({ error: "Message exceeds 5,000 characters limit." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      // 3. Prepare inquiry record
+      const fullMessage = [
+        requirement_type ? `Requirement Type: ${requirement_type}` : "",
+        category ? `Category: ${category}` : "",
+        sku ? `SKU/Model: ${sku}` : "",
+        quantity ? `Quantity: ${quantity}` : "",
+        city ? `City: ${city}` : "",
+        message,
+      ].filter(Boolean).join("\n");
+
+      let inquiryRecord: any = {
         id: Date.now(),
         name,
         email,
         phone,
         company,
+        city,
         service_or_product,
-        message,
+        category,
+        sku,
+        quantity,
+        requirement_type,
+        message: fullMessage || `Enquiry for ${service_or_product}`,
+        source_url,
         status: "new",
-        created_at: new Date().toISOString()
+        email_status: "pending",
+        created_at: new Date().toISOString(),
       };
 
+      // 4. Save to PostgreSQL database first
+      let dbInserted = false;
       try {
         const res = await query(
-          `INSERT INTO contact_inquiries (name, email, phone, company, service_or_product, message)
-           VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
-          [name, email, phone, company, service_or_product, message]
+          `INSERT INTO contact_inquiries (name, email, phone, company, service_or_product, message, status, email_status, source_url)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, created_at`,
+          [name, email, phone, company, service_or_product, inquiryRecord.message, "new", "pending", source_url || null]
         );
         if (res.rows && res.rows.length > 0) {
           inquiryRecord.id = res.rows[0].id;
           inquiryRecord.created_at = res.rows[0].created_at;
+          dbInserted = true;
         }
-      } catch (_dbErr) {
-        console.warn("Database offline during contact save, returning success for client storage");
+      } catch (dbErr: any) {
+        console.error("[PostgreSQL Contact Insert Error]", dbErr.message);
       }
 
-      // Automatically dispatch email notification via SMTP to smithag302@gmail.com
-      sendEnquiryNotification(inquiryRecord).catch((mailErr) => {
-        console.error("[SMTP Notification]", mailErr);
-      });
+      // 5. Attempt secure server-side SMTP email notification
+      let emailResult = { success: false, error: "Not attempted" as string | undefined, messageId: undefined as string | undefined, recipient: undefined as string | undefined, mode: undefined as string | undefined };
+      try {
+        emailResult = await sendEnquiryNotification(inquiryRecord);
+        if (emailResult.success) {
+          inquiryRecord.email_status = "sent";
+          if (dbInserted && inquiryRecord.id) {
+            await query(
+              "UPDATE contact_inquiries SET email_status = 'sent', email_sent_at = CURRENT_TIMESTAMP WHERE id = $1",
+              [inquiryRecord.id]
+            ).catch(() => {});
+          }
+        } else {
+          inquiryRecord.email_status = "failed";
+          inquiryRecord.email_error = emailResult.error;
+          if (dbInserted && inquiryRecord.id) {
+            await query(
+              "UPDATE contact_inquiries SET email_status = 'failed', email_error = $1 WHERE id = $2",
+              [emailResult.error || "Failed to deliver email", inquiryRecord.id]
+            ).catch(() => {});
+          }
+        }
+      } catch (mailErr: any) {
+        console.error("[SMTP Dispatch Error]", mailErr.message);
+        inquiryRecord.email_status = "failed";
+        inquiryRecord.email_error = mailErr.message;
+        if (dbInserted && inquiryRecord.id) {
+          await query(
+            "UPDATE contact_inquiries SET email_status = 'failed', email_error = $1 WHERE id = $2",
+            [mailErr.message, inquiryRecord.id]
+          ).catch(() => {});
+        }
+      }
 
-      return new Response(JSON.stringify({ success: true, inquiry: inquiryRecord }), {
-        status: 201,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({
+          success: true,
+          emailSent: emailResult.success,
+          message: "Thank you! Your enquiry has been submitted successfully. Our team will contact you shortly.",
+          inquiry: {
+            id: inquiryRecord.id,
+            name: inquiryRecord.name,
+            email: inquiryRecord.email,
+            service_or_product: inquiryRecord.service_or_product,
+            status: inquiryRecord.status,
+            email_status: inquiryRecord.email_status,
+            created_at: inquiryRecord.created_at,
+          },
+        }),
+        {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
     }
 
     // ----------------------------------------------------
@@ -663,6 +774,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
           user: cfg.user,
           from: cfg.from,
           to: cfg.to,
+          mode: cfg.mode,
           hasPassword: Boolean(cfg.pass),
         }),
         { status: 200, headers: { "Content-Type": "application/json" } }
@@ -677,7 +789,8 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         ["smtp_secure", String(body.secure !== false)],
         ["smtp_user", body.user || ""],
         ["smtp_from", body.from || body.user || "info@shylendraelectronics.in"],
-        ["smtp_to", body.to || "smithag302@gmail.com"],
+        ["email_mode", body.mode === "testing" ? "testing" : "production"],
+        ["smtp_to", body.to || (body.mode === "testing" ? "smithag302@gmail.com" : "info@shylendraelectronics.in")],
       ];
 
       if (body.pass) {
@@ -701,9 +814,19 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       });
     }
 
+    if (pathname === "/api/admin/smtp/verify" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const customConfig = body.config || (body.host ? body : undefined);
+      const result = await verifySmtpConnection(customConfig);
+      return new Response(JSON.stringify(result), {
+        status: result.success ? 200 : 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
     if (pathname === "/api/admin/smtp/test" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
-      const targetEmail = body.to || "smithag302@gmail.com";
+      const targetEmail = body.to || (body.mode === "testing" ? "smithag302@gmail.com" : "info@shylendraelectronics.in");
       const customConfig = body.config || (body.user ? body : undefined);
 
       const result = await sendTestEmail(targetEmail, customConfig);

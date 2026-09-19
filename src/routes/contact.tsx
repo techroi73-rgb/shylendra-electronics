@@ -293,6 +293,7 @@ function ContactPage() {
 
 function ContactForm() {
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [productName, setProductName] = useState("");
 
   useEffect(() => {
@@ -312,6 +313,7 @@ function ContactForm() {
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setLoading(true);
     const formElement = e.currentTarget;
     const form = new FormData(formElement);
     const record = {
@@ -324,6 +326,7 @@ function ContactForm() {
       requirementType: String(form.get("requirementType") || "").trim(),
       service_or_product: productName || String(form.get("service_or_product") || "").trim(),
       message: String(form.get("message") || "").trim(),
+      source_url: typeof window !== "undefined" ? window.location.href : "",
     };
 
     try {
@@ -349,6 +352,7 @@ function ContactForm() {
 
     setSubmitted(true);
     setProductName("");
+    setLoading(false);
     try {
       sessionStorage.removeItem("enquiryProduct");
       sessionStorage.removeItem("enquirySubject");
@@ -424,9 +428,14 @@ function ContactForm() {
         </label>
         <button
           type="submit"
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 sm:w-auto"
+          disabled={loading}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 sm:w-auto disabled:opacity-50 cursor-pointer"
         >
-          Submit Enquiry <ArrowRight className="h-4 w-4" />
+          {loading ? "Submitting Enquiry..." : (
+            <>
+              Submit Enquiry <ArrowRight className="h-4 w-4" />
+            </>
+          )}
         </button>
       </form>
     </div>

@@ -49,7 +49,9 @@ export function EnquiryModal({ isOpen, onClose, productName, productCategory, pr
       phone,
       company,
       service_or_product: selectedProduct || productName,
+      productCategory: productCategory || "",
       message,
+      source_url: typeof window !== "undefined" ? window.location.href : "",
       status: "new",
       created_at: new Date().toISOString()
     };
