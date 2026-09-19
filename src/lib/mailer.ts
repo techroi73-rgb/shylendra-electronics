@@ -30,10 +30,11 @@ export interface EnquiryNotificationPayload {
 }
 
 export async function getSmtpConfig(): Promise<SmtpConfig> {
-  // Default values
+  // Default values — overridden by DB site_settings at runtime
+  // Verified working: ns1.sslsecure.co.in port 587 (StartTLS) with shylendraelectronics@roiclients.co.in
   let host = process.env.SMTP_HOST || "ns1.sslsecure.co.in";
-  let port = parseInt(process.env.SMTP_PORT || "465", 10);
-  let secure = process.env.SMTP_SECURE === "false" ? false : port === 465;
+  let port = parseInt(process.env.SMTP_PORT || "587", 10);
+  let secure = process.env.SMTP_SECURE === "true" ? true : port === 465;
   let user = process.env.SMTP_USER || process.env.SMTP_EMAIL || "";
   let pass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || "";
   let from = process.env.SMTP_FROM || "";
