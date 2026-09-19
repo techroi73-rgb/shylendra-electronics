@@ -42,13 +42,15 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
   // Mode: "testing" sends to smithag302@gmail.com; "production" sends to info@shylendraelectronics.in
   let mode: "testing" | "production" =
     (process.env.EMAIL_MODE || "").toLowerCase() === "testing" ? "testing" : "production";
+  // Recipient resolution — resolved inside try block where map is in scope
+  let to = "info@shylendraelectronics.in"; // safe default
 
   // Check database site_settings for overrides
   try {
     const res = await query(
       `SELECT key, value FROM site_settings WHERE key IN (
         'smtp_host', 'smtp_port', 'smtp_secure', 'smtp_user', 'smtp_pass', 
-        'smtp_from', 'smtp_to', 'email_mode', 'contact_email'
+        'smtp_from', 'smtp_to', 'email_mode', 'contact_email', 'test_email'
       )`
     );
     const map = new Map<string, string>();
@@ -67,20 +69,24 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
     if (map.get("smtp_user")) user = map.get("smtp_user")!;
     if (map.get("smtp_pass")) pass = map.get("smtp_pass")!;
     if (map.get("smtp_from")) from = map.get("smtp_from")!;
-  } catch (_err) {
-    // Database fallback
-  }
 
-  // Recipient resolution strictly based on EMAIL_MODE
-  let to = "info@shylendraelectronics.in";
-  if (mode === "testing") {
-    to = process.env.TEST_EMAIL || map.get("test_email") || "smithag302@gmail.com";
-  } else {
-    to = process.env.EMAIL_TO || map.get("smtp_to") || map.get("contact_email") || "info@shylendraelectronics.in";
+    // Resolve recipient INSIDE try where map is in scope
+    if (mode === "testing") {
+      to = process.env.TEST_EMAIL || map.get("test_email") || "smithag302@gmail.com";
+    } else {
+      to = process.env.EMAIL_TO || map.get("smtp_to") || map.get("contact_email") || "info@shylendraelectronics.in";
+    }
+  } catch (_err) {
+    // Database unavailable — use env vars or safe defaults
+    if (mode === "testing") {
+      to = process.env.TEST_EMAIL || "smithag302@gmail.com";
+    } else {
+      to = process.env.EMAIL_TO || "info@shylendraelectronics.in";
+    }
   }
 
   if (!from) {
-    from = user || "info@shylendraelectronics.in";
+    from = user || "shylendraelectronics@roiclients.co.in";
   }
 
   return { host, port, secure, user, pass, from, to, mode };
