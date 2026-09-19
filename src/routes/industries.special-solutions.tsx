@@ -734,6 +734,7 @@ function EnquirySection() {
       email: data.email || "",
       phone: data.phone || "",
       service_or_product: `Special Solutions — ${data.solutionType || "Engineered Solution"}`,
+      source_url: typeof window !== "undefined" ? window.location.href : "/industries/special-solutions",
       message: [
         data.solutionType ? `Solution Type: ${data.solutionType}` : "",
         data.timeline ? `Timeline: ${data.timeline}` : "",

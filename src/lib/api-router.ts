@@ -636,7 +636,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       const message = String(body.message || body.requirement || body.details || "").trim();
       const source_url = String(body.source_url || body.sourceUrl || body.page || "").trim();
 
-      // 2. Strict backend validation
+      // 2. Backend validation — only reject truly blank name/email
       if (!name || name.length < 2) {
         return new Response(
           JSON.stringify({ error: "Please enter your name (at least 2 characters)." }),
@@ -644,10 +644,10 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         );
       }
 
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!email || !emailRegex.test(email)) {
+      // Accept any non-empty email string — don't reject valid business enquiries over format
+      if (!email || email.length < 3) {
         return new Response(
-          JSON.stringify({ error: "Please provide a valid email address." }),
+          JSON.stringify({ error: "Please provide your email address." }),
           { status: 400, headers: { "Content-Type": "application/json" } }
         );
       }

@@ -199,6 +199,7 @@ function EnquirySection() {
       email: data.email || "",
       phone: data.phone || "",
       service_or_product: `Safety & Audits — ${data.auditType || "Electrical Safety Audit"}`,
+      source_url: typeof window !== "undefined" ? window.location.href : "/industries/safety-audits",
       message: [
         data.auditType ? `Audit Type: ${data.auditType}` : "",
         data.notes ? `Notes: ${data.notes}` : "",

@@ -204,6 +204,7 @@ function EnquirySection() {
       email: data.email || "",
       phone: data.phone || "",
       service_or_product: `Substations — ${data.voltageClass || "Substation Testing"}`,
+      source_url: typeof window !== "undefined" ? window.location.href : "/industries/substations",
       message: [
         data.voltageClass ? `Voltage Class: ${data.voltageClass}` : "",
         data.equipment ? `Equipment: ${data.equipment}` : "",

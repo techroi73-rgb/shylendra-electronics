@@ -479,6 +479,7 @@ function EnquiryModal({
       phone: data.phone || "",
       city: data.city || "",
       service_or_product: `${brand.name} — ${data.requirement || "Product Enquiry"}`,
+      source_url: typeof window !== "undefined" ? window.location.href : "/brands",
       message: [
         data.requirement ? `Requirement: ${data.requirement}` : "",
         data.message ? `Message: ${data.message}` : "",

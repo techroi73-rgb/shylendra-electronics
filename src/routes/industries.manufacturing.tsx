@@ -229,6 +229,7 @@ function EnquirySection({ sector, headline }: { sector: string; headline: string
       email: data.email || "",
       phone: data.phone || "",
       service_or_product: `Manufacturing / ${sector} — ${data.plantType || data.requirement || "Plant Enquiry"}`,
+      source_url: typeof window !== "undefined" ? window.location.href : "/industries/manufacturing",
       message: [
         data.plantType ? `Plant Type: ${data.plantType}` : "",
         data.requirement ? `Requirement: ${data.requirement}` : "",

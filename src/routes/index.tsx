@@ -1589,6 +1589,7 @@ function EnquiryForm() {
       phone: data.phone || "",
       service_or_product: `${data.industry || "General Industry"} — ${data.requirement || "Enquiry"}`,
       message: data.message.trim(),
+      source_url: typeof window !== "undefined" ? window.location.href : "/",
     };
 
     try {
