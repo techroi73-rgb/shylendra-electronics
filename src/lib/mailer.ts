@@ -31,10 +31,10 @@ export interface EnquiryNotificationPayload {
 
 export async function getSmtpConfig(): Promise<SmtpConfig> {
   // Default values — overridden by DB site_settings at runtime
-  // Verified working: ns1.sslsecure.co.in port 587 (StartTLS) with shylendraelectronics@roiclients.co.in
+  // Verified working: ns1.sslsecure.co.in port 465 (SSL direct) with shylendraelectronics@roiclients.co.in
   let host = process.env.SMTP_HOST || "ns1.sslsecure.co.in";
-  let port = parseInt(process.env.SMTP_PORT || "587", 10);
-  let secure = process.env.SMTP_SECURE === "true" ? true : port === 465;
+  let port = parseInt(process.env.SMTP_PORT || "465", 10);
+  let secure = process.env.SMTP_SECURE !== undefined ? process.env.SMTP_SECURE === "true" : port === 465;
   let user = process.env.SMTP_USER || process.env.SMTP_EMAIL || "shylendraelectronics@roiclients.co.in";
   let pass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || "uKA0W3olmuW6W";
   let from = process.env.SMTP_FROM || "shylendraelectronics@roiclients.co.in";
@@ -95,9 +95,9 @@ export async function createTransporter(customConfig?: Partial<SmtpConfig>) {
     tls: {
       rejectUnauthorized: false, // Prevents self-signed or hosting proxy certificate rejections
     },
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 10000,
+    connectionTimeout: 25000,
+    greetingTimeout: 25000,
+    socketTimeout: 30000,
   });
 
   return { transporter, config };
@@ -324,7 +324,43 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
       mode: config.mode,
     };
   } catch (err: any) {
-    console.error("[Mailer] Failed to send enquiry email:", err.message);
+    console.error("[Mailer] Primary SMTP attempt failed:", err.message);
+    try {
+      const fbConfig = await getSmtpConfig().catch(() => null);
+      if (fbConfig && fbConfig.user && fbConfig.pass) {
+        const fallbackPort = fbConfig.port === 465 ? 587 : 465;
+        const fallbackSecure = fallbackPort === 465;
+        console.log(`[Mailer] Retrying enquiry delivery on fallback port ${fallbackPort} (secure=${fallbackSecure})...`);
+        const { transporter: fbTransporter } = await createTransporter({
+          port: fallbackPort,
+          secure: fallbackSecure,
+        });
+        const fbRecipient = fbConfig.to || "info@shylendraelectronics.in";
+
+        const fbInfo = await fbTransporter.sendMail({
+          from: `"Shylendra Electronics" <${fbConfig.from}>`,
+          to: fbRecipient,
+          replyTo: inquiry.email ? `"${inquiry.name}" <${inquiry.email}>` : fbConfig.from,
+          subject: `[Customer Enquiry] ${inquiry.service_or_product || "General Requirement"} — ${inquiry.name}`,
+          text: `Enquiry from: ${inquiry.name}\nEmail: ${inquiry.email || "N/A"}\nPhone: ${inquiry.phone || "N/A"}\nCompany: ${inquiry.company || "N/A"}\nProduct/Service: ${inquiry.service_or_product || "General"}\nMessage: ${inquiry.message || "N/A"}`,
+          html: `<p><strong>Enquiry from:</strong> ${inquiry.name} (${inquiry.email || ""})</p><p><strong>Phone:</strong> ${inquiry.phone || ""}</p><p><strong>Product/Service:</strong> ${inquiry.service_or_product || ""}</p><p><strong>Message:</strong><br>${inquiry.message || ""}</p>`,
+          headers: {
+            "X-Mailer": "Shylendra-Enterprise-Mailer",
+            "X-Priority": "2",
+          },
+        });
+        console.log(`[Mailer] Fallback enquiry email dispatched successfully to ${fbRecipient}. MessageId: ${fbInfo.messageId}`);
+        return {
+          success: true,
+          messageId: fbInfo.messageId,
+          recipient: fbRecipient,
+          mode: fbConfig.mode,
+        };
+      }
+    } catch (fbErr: any) {
+      console.error("[Mailer] Fallback SMTP retry also failed:", fbErr.message);
+    }
+
     return {
       success: false,
       error: err.message,
