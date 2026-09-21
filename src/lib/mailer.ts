@@ -35,9 +35,9 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
   let host = process.env.SMTP_HOST || "ns1.sslsecure.co.in";
   let port = parseInt(process.env.SMTP_PORT || "587", 10);
   let secure = process.env.SMTP_SECURE === "true" ? true : port === 465;
-  let user = process.env.SMTP_USER || process.env.SMTP_EMAIL || "";
-  let pass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || "";
-  let from = process.env.SMTP_FROM || "";
+  let user = process.env.SMTP_USER || process.env.SMTP_EMAIL || "shylendraelectronics@roiclients.co.in";
+  let pass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || "uKA0W3olmuW6W";
+  let from = process.env.SMTP_FROM || "shylendraelectronics@roiclients.co.in";
 
   // Mode: "testing" sends to smithag302@gmail.com; "production" sends to info@shylendraelectronics.in
   let mode: "testing" | "production" =
