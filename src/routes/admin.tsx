@@ -124,6 +124,7 @@ function AdminPage() {
   const [applications, setApplications] = useState<any[]>([]);
   const [storageFiles, setStorageFiles] = useState<any[]>([]);
   const [selectedProductSection, setSelectedProductSection] = useState<string>("All");
+  const [selectedSubSection, setSelectedSubSection] = useState<string>("All");
   const [dbStatus, setDbStatus] = useState<{
     status?: string;
     connected?: boolean;
@@ -839,23 +840,49 @@ function AdminPage() {
 
         {/* PRODUCTS TAB */}
         {activeTab === "products" && (() => {
+          // Calculate dynamic counts per industry sector
+          const powerProds = products.filter((p) => (Array.isArray(p.industries) && p.industries.includes("Power Sector")) || p.power_sector_category || p.powerSectorCategory);
+          const railwayProds = products.filter((p) => (Array.isArray(p.industries) && (p.industries.includes("Railways") || p.industries.includes("Railways & Metro"))) || p.railway_category || p.railwayCategory);
+          const labProds = products.filter((p) => Array.isArray(p.industries) && (p.industries.includes("Laboratory") || p.industries.includes("Laboratory Equipment")));
+          const petroProds = products.filter((p) => Array.isArray(p.industries) && (p.industries.includes("Petroleum") || p.industries.includes("Petroleum & Refinery")));
+          const plantProds = products.filter((p) => Array.isArray(p.industries) && p.industries.includes("Plant Maintenance"));
+
           const displayedProducts = products.filter((p) => {
+            const pInds = Array.isArray(p.industries) ? p.industries : [];
+            const pSec = p.power_sector_category || p.powerSectorCategory;
+            const rSec = p.railway_category || p.railwayCategory;
+
             if (selectedProductSection === "All") return true;
+
             if (selectedProductSection === "Power Sector") {
-              return (p.industries && p.industries.includes("Power Sector")) || p.category?.toLowerCase().includes("power") || p.power_sector_category;
+              const isPower = pInds.includes("Power Sector") || Boolean(pSec);
+              if (!isPower) return false;
+              if (selectedSubSection === "generating-plant") return pSec === "generating-plant";
+              if (selectedSubSection === "transmission-segment") return pSec === "transmission-segment";
+              if (selectedSubSection === "distribution") return pSec === "distribution";
+              return true;
             }
+
             if (selectedProductSection === "Railways & Metro") {
-              return (p.industries && (p.industries.includes("Railways") || p.industries.includes("Railways & Metro"))) || p.category?.toLowerCase().includes("railway") || p.category?.toLowerCase().includes("metro") || p.railway_category;
+              const isRailway = pInds.includes("Railways") || pInds.includes("Railways & Metro") || Boolean(rSec);
+              if (!isRailway) return false;
+              if (selectedSubSection === "metro-railways") return rSec === "metro-railways";
+              if (selectedSubSection === "railway-application") return rSec === "railway-application";
+              return true;
             }
+
             if (selectedProductSection === "Laboratory") {
-              return (p.industries && p.industries.includes("Laboratory")) || p.category?.toLowerCase().includes("lab");
+              return pInds.includes("Laboratory") || pInds.includes("Laboratory Equipment");
             }
+
             if (selectedProductSection === "Petroleum & Refinery") {
-              return (p.industries && (p.industries.includes("Petroleum") || p.industries.includes("Petroleum & Refinery"))) || p.category?.toLowerCase().includes("petroleum") || p.category?.toLowerCase().includes("refinery");
+              return pInds.includes("Petroleum") || pInds.includes("Petroleum & Refinery");
             }
+
             if (selectedProductSection === "Plant Maintenance") {
-              return (p.industries && p.industries.includes("Plant Maintenance")) || p.category?.toLowerCase().includes("plant") || p.category?.toLowerCase().includes("maintenance");
+              return pInds.includes("Plant Maintenance");
             }
+
             return true;
           });
 
@@ -886,27 +913,81 @@ function AdminPage() {
               </div>
 
               {/* Specific Section Filter Tabs */}
-              <div className="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
-                {[
-                  { id: "All", label: `All Products (${products.length})` },
-                  { id: "Power Sector", label: "Power Sector" },
-                  { id: "Railways & Metro", label: "Railways & Metro" },
-                  { id: "Laboratory", label: "Laboratory" },
-                  { id: "Petroleum & Refinery", label: "Petroleum & Refinery" },
-                  { id: "Plant Maintenance", label: "Plant Maintenance" },
-                ].map((sec) => (
-                  <button
-                    key={sec.id}
-                    onClick={() => setSelectedProductSection(sec.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      selectedProductSection === sec.id
-                        ? "bg-white text-slate-900 shadow-xs border border-slate-200"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    {sec.label}
-                  </button>
-                ))}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
+                  {[
+                    { id: "All", label: `All Products (${products.length})` },
+                    { id: "Power Sector", label: `Power Sector (${powerProds.length})` },
+                    { id: "Railways & Metro", label: `Railways & Metro (${railwayProds.length})` },
+                    { id: "Laboratory", label: `Laboratory (${labProds.length})` },
+                    { id: "Petroleum & Refinery", label: `Petroleum & Refinery (${petroProds.length})` },
+                    { id: "Plant Maintenance", label: `Plant Maintenance (${plantProds.length})` },
+                  ].map((sec) => (
+                    <button
+                      key={sec.id}
+                      onClick={() => {
+                        setSelectedProductSection(sec.id);
+                        setSelectedSubSection("All");
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        selectedProductSection === sec.id
+                          ? "bg-white text-slate-900 shadow-xs border border-slate-200"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {sec.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Sub-section Filter Tabs for Power Sector */}
+                {selectedProductSection === "Power Sector" && (
+                  <div className="flex flex-wrap items-center gap-2 bg-amber-50/70 p-2 rounded-xl border border-amber-200">
+                    <span className="text-[11px] font-bold text-amber-900 px-1 uppercase tracking-wider">Sub-Segment:</span>
+                    {[
+                      { id: "All", label: `All Power Sector (${powerProds.length})` },
+                      { id: "generating-plant", label: `Generating Plant (${powerProds.filter(p => (p.power_sector_category || p.powerSectorCategory) === "generating-plant").length})` },
+                      { id: "transmission-segment", label: `Transmission Segment (${powerProds.filter(p => (p.power_sector_category || p.powerSectorCategory) === "transmission-segment").length})` },
+                      { id: "distribution", label: `Distribution (${powerProds.filter(p => (p.power_sector_category || p.powerSectorCategory) === "distribution").length})` },
+                    ].map((sub) => (
+                      <button
+                        key={sub.id}
+                        onClick={() => setSelectedSubSection(sub.id)}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          selectedSubSection === sub.id
+                            ? "bg-amber-500 text-slate-950 shadow-xs"
+                            : "text-amber-800 hover:bg-amber-100"
+                        }`}
+                      >
+                        {sub.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Sub-section Filter Tabs for Railways & Metro */}
+                {selectedProductSection === "Railways & Metro" && (
+                  <div className="flex flex-wrap items-center gap-2 bg-blue-50/70 p-2 rounded-xl border border-blue-200">
+                    <span className="text-[11px] font-bold text-blue-900 px-1 uppercase tracking-wider">Sub-Division:</span>
+                    {[
+                      { id: "All", label: `All Railways & Metro (${railwayProds.length})` },
+                      { id: "metro-railways", label: `Metro Railways (${railwayProds.filter(p => (p.railway_category || p.railwayCategory) === "metro-railways").length})` },
+                      { id: "railway-application", label: `Railway Application (${railwayProds.filter(p => (p.railway_category || p.railwayCategory) === "railway-application").length})` },
+                    ].map((sub) => (
+                      <button
+                        key={sub.id}
+                        onClick={() => setSelectedSubSection(sub.id)}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          selectedSubSection === sub.id
+                            ? "bg-blue-600 text-white shadow-xs"
+                            : "text-blue-800 hover:bg-blue-100"
+                        }`}
+                      >
+                        {sub.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
