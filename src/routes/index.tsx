@@ -45,7 +45,8 @@ import {
 import { SiteLayout } from"../components/layout/SiteLayout";
 import { SectionHeading } from"../components/SectionHeading";
 import { CertificationStrip } from"../components/CertificationStrip";
-import { EnquiryModal } from"../components/EnquiryModal";
+import { EnquiryModal } from "../components/EnquiryModal";
+import { useProducts } from "../lib/use-catalog";
 
 
 import heroImg from"../assets/hero-industrial.jpg";
@@ -1223,6 +1224,23 @@ const featuredProducts: FeaturedProduct[] = [
 ];
 
 function FeaturedProducts() {
+  const { products } = useProducts();
+
+  const displayList = useMemo(() => {
+    const featured = products.filter((p) => p.featured);
+    if (featured.length > 0) {
+      return featured.slice(0, 9).map((p) => ({
+        name: p.name,
+        category: p.category,
+        tag: p.brand || "Precision Instrument",
+        img: p.image || "/assets/product-placeholder.png",
+        price: "Contact for OEM Price",
+        features: p.features || [],
+      }));
+    }
+    return featuredProducts;
+  }, [products]);
+
   return (
     <section className="relative bg-slate-50/80 py-8 sm:py-16 md:py-24 overflow-hidden">
       {/* Subtle Background Pattern */}
@@ -1246,7 +1264,7 @@ function FeaturedProducts() {
 
         {/* 3x3 Card Grid */}
         <div className="mt-8 sm:mt-14 grid gap-5 sm:gap-7 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 max-w-7xl mx-auto">
-          {featuredProducts.map((p, i) => (
+          {displayList.map((p, i) => (
             <FeaturedProductCard key={p.name} p={p} index={i} />
           ))}
         </div>

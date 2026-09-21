@@ -104,24 +104,46 @@ export function normalizeProduct(raw: any): Product {
 }
 
 export function mergeProducts(baseList: Product[], overrides: any[]): Product[] {
-  const map = new Map<string, Product>();
-  
-  for (const item of baseList) {
-    const key = (item.slug || item.id).toLowerCase();
-    map.set(key, item);
-  }
+  const result: Product[] = [...baseList.map((p) => ({ ...p }))];
 
-  for (const item of overrides) {
-    const key = (item.slug || item.id || "").toLowerCase();
-    if (!key) continue;
-    if (item._deleted) {
-      map.delete(key);
+  for (const raw of overrides) {
+    if (!raw) continue;
+    const rawSlug = (raw.slug || "").toLowerCase().trim();
+    const rawId = (raw.id ? String(raw.id) : "").toLowerCase().trim();
+
+    if (!rawSlug && !rawId) continue;
+
+    const existingIndex = result.findIndex((p) => {
+      const pSlug = (p.slug || "").toLowerCase().trim();
+      const pId = (p.id ? String(p.id) : "").toLowerCase().trim();
+      return (
+        (rawSlug && pSlug === rawSlug) ||
+        (rawId && pId === rawId) ||
+        (rawSlug && pId === rawSlug) ||
+        (rawId && pSlug === rawId)
+      );
+    });
+
+    if (raw._deleted) {
+      if (existingIndex !== -1) {
+        result.splice(existingIndex, 1);
+      }
     } else {
-      map.set(key, normalizeProduct(item));
+      const normalized = normalizeProduct(raw);
+      if (existingIndex !== -1) {
+        const existing = result[existingIndex];
+        // Preserve rich local asset image if server image is blank or generic placeholder
+        if ((!normalized.image || normalized.image.includes("placeholder")) && existing.image) {
+          normalized.image = existing.image;
+        }
+        result[existingIndex] = { ...existing, ...normalized };
+      } else {
+        result.push(normalized);
+      }
     }
   }
 
-  return Array.from(map.values());
+  return result;
 }
 
 export function getInitialProducts(): Product[] {
@@ -150,7 +172,7 @@ export function useProducts() {
       if (res.ok) {
         const serverProds = await res.json();
         if (Array.isArray(serverProds) && serverProds.length > 0) {
-          combined = serverProds.map(normalizeProduct);
+          combined = mergeProducts(staticCatalog, serverProds);
         }
       }
     } catch (_err) {

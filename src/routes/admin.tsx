@@ -50,6 +50,7 @@ function formatTelUrl(phone: string): string {
 }
 
 import { products as staticCatalog, INDUSTRY_HIERARCHY } from "../data/products";
+import { mergeProducts } from "../lib/use-catalog";
 
 const DEFAULT_FALLBACK_BRANDS = [
   {
@@ -318,7 +319,7 @@ function AdminPage() {
       // 1. Products: Combine server products, static catalog, and any local client edits
       let baseProducts: any[] = [];
       if (Array.isArray(prodRes) && prodRes.length > 0) {
-        baseProducts = prodRes;
+        baseProducts = mergeProducts(staticCatalog, prodRes);
       } else {
         baseProducts = [...staticCatalog];
       }
@@ -327,16 +328,7 @@ function AdminPage() {
       try {
         const localProds = JSON.parse(localStorage.getItem("admin_products_override") || "[]");
         if (Array.isArray(localProds) && localProds.length > 0) {
-          const map = new Map<string, any>();
-          baseProducts.forEach((p) => map.set(p.slug || p.id, p));
-          localProds.forEach((p) => {
-            if (p._deleted) {
-              map.delete(p.slug || p.id);
-            } else {
-              map.set(p.slug || p.id, p);
-            }
-          });
-          baseProducts = Array.from(map.values());
+          baseProducts = mergeProducts(baseProducts, localProds);
         }
       } catch (_e) {}
       setProducts(baseProducts);

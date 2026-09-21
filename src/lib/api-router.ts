@@ -183,24 +183,45 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         const prodId = item.id || item.slug || `prod-${Date.now()}-${Math.random()}`;
         const prodSlug = item.slug || item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
-        await query(
-          `INSERT INTO products (
-            id, slug, name, category, brand, image, gallery, description, overview, features, specs, applications, industries, downloads, featured, power_sector_category, railway_category
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-          ON CONFLICT (slug) DO UPDATE SET
-            name = EXCLUDED.name, category = EXCLUDED.category, brand = EXCLUDED.brand, image = EXCLUDED.image,
-            gallery = EXCLUDED.gallery, description = EXCLUDED.description, overview = EXCLUDED.overview,
-            features = EXCLUDED.features, specs = EXCLUDED.specs, applications = EXCLUDED.applications,
-            industries = EXCLUDED.industries, downloads = EXCLUDED.downloads, featured = EXCLUDED.featured,
-            power_sector_category = EXCLUDED.power_sector_category, railway_category = EXCLUDED.railway_category,
-            updated_at = CURRENT_TIMESTAMP`,
-          [
-            prodId, prodSlug, item.name, item.category || 'General', item.brand || '', item.image || '', item.gallery || [],
-            item.description || '', item.overview || '', item.features || [], JSON.stringify(item.specs || []),
-            item.applications || [], item.industries || [], JSON.stringify(item.downloads || []),
-            item.featured || false, item.powerSectorCategory || item.power_sector_category || null, item.railwayCategory || item.railway_category || null
-          ]
+        const existing = await query(
+          "SELECT id, slug FROM products WHERE slug = $1 OR id = $2",
+          [prodSlug, prodId]
         );
+
+        if (existing.rows.length > 0) {
+          const targetId = existing.rows[0].id;
+          await query(
+            `UPDATE products SET
+              slug = $1, name = $2, category = $3, brand = $4,
+              image = CASE WHEN $5 = '' OR $5 LIKE '%placeholder%' THEN image ELSE $5 END,
+              gallery = $6, description = $7, overview = $8, features = $9, specs = $10,
+              applications = $11, industries = $12, downloads = $13, featured = $14,
+              power_sector_category = $15, railway_category = $16, updated_at = CURRENT_TIMESTAMP
+            WHERE id = $17`,
+            [
+              prodSlug, item.name, item.category || 'General', item.brand || '', item.image || '', item.gallery || [],
+              item.description || '', item.overview || '', item.features || [], JSON.stringify(item.specs || []),
+              item.applications || [], item.industries || [], JSON.stringify(item.downloads || []),
+              item.featured || false, item.powerSectorCategory || item.power_sector_category || null,
+              item.railwayCategory || item.railway_category || null, targetId
+            ]
+          );
+        } else {
+          await query(
+            `INSERT INTO products (
+              id, slug, name, category, brand, image, gallery, description, overview,
+              features, specs, applications, industries, downloads, featured,
+              power_sector_category, railway_category, created_at, updated_at
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+            [
+              prodId, prodSlug, item.name, item.category || 'General', item.brand || '', item.image || '', item.gallery || [],
+              item.description || '', item.overview || '', item.features || [], JSON.stringify(item.specs || []),
+              item.applications || [], item.industries || [], JSON.stringify(item.downloads || []),
+              item.featured || false, item.powerSectorCategory || item.power_sector_category || null,
+              item.railwayCategory || item.railway_category || null
+            ]
+          );
+        }
         count++;
       }
 
@@ -299,27 +320,51 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       const prodSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
       try {
-        await query(
-          `INSERT INTO products (
-            id, slug, name, category, brand, image, gallery, description, overview, features, specs, applications, industries, downloads, featured, power_sector_category, railway_category
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-          ON CONFLICT (slug) DO UPDATE SET
-            name = EXCLUDED.name, category = EXCLUDED.category, brand = EXCLUDED.brand, image = EXCLUDED.image,
-            gallery = EXCLUDED.gallery, description = EXCLUDED.description, overview = EXCLUDED.overview,
-            features = EXCLUDED.features, specs = EXCLUDED.specs, applications = EXCLUDED.applications,
-            industries = EXCLUDED.industries, downloads = EXCLUDED.downloads, featured = EXCLUDED.featured,
-            power_sector_category = EXCLUDED.power_sector_category, railway_category = EXCLUDED.railway_category,
-            updated_at = CURRENT_TIMESTAMP`,
-          [
-            prodId, prodSlug, name, category || 'General', brand || '', image || '', gallery || [],
-            description || '', overview || '', features || [], JSON.stringify(specs || []),
-            applications || [], industries || [], JSON.stringify(downloads || []),
-            featured || false, powerSectorCategory || power_sector_category || null, railwayCategory || railway_category || null
-          ]
+        const existing = await query(
+          "SELECT id, slug FROM products WHERE slug = $1 OR id = $2",
+          [prodSlug, prodId]
         );
-      } catch (_dbErr) {
-        // Fallback when PostgreSQL is offline (e.g. Vercel)
-        console.warn("Database offline during product save, returning success for client fallback");
+
+        if (existing.rows.length > 0) {
+          const targetId = existing.rows[0].id;
+          await query(
+            `UPDATE products SET
+              slug = $1, name = $2, category = $3, brand = $4,
+              image = CASE WHEN $5 = '' OR $5 LIKE '%placeholder%' THEN image ELSE $5 END,
+              gallery = $6, description = $7, overview = $8, features = $9, specs = $10,
+              applications = $11, industries = $12, downloads = $13, featured = $14,
+              power_sector_category = $15, railway_category = $16, updated_at = CURRENT_TIMESTAMP
+            WHERE id = $17`,
+            [
+              prodSlug, name, category || 'General', brand || '', image || '', gallery || [],
+              description || '', overview || '', features || [], JSON.stringify(specs || []),
+              applications || [], industries || [], JSON.stringify(downloads || []),
+              featured || false, powerSectorCategory || power_sector_category || null,
+              railwayCategory || railway_category || null, targetId
+            ]
+          );
+        } else {
+          await query(
+            `INSERT INTO products (
+              id, slug, name, category, brand, image, gallery, description, overview,
+              features, specs, applications, industries, downloads, featured,
+              power_sector_category, railway_category, created_at, updated_at
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+            [
+              prodId, prodSlug, name, category || 'General', brand || '', image || '', gallery || [],
+              description || '', overview || '', features || [], JSON.stringify(specs || []),
+              applications || [], industries || [], JSON.stringify(downloads || []),
+              featured || false, powerSectorCategory || power_sector_category || null,
+              railwayCategory || railway_category || null
+            ]
+          );
+        }
+      } catch (dbErr: any) {
+        console.error("[API Products Save Error]", dbErr?.message);
+        return new Response(JSON.stringify({ success: false, error: dbErr?.message }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
       }
 
       return new Response(JSON.stringify({ success: true, slug: prodSlug, id: prodId }), {
