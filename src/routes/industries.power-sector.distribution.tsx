@@ -85,48 +85,116 @@ const products: Product[] = [
 ];
 
 function DistributionPage() {
- return (
- <SiteLayout>
- {/* Hero */}
- <section className="relative overflow-hidden bg-[#061A30] text-white">
- <div className="absolute inset-0 bg-grid-pattern opacity-10" />
- <div className="container-page relative py-16 md:py-24">
- <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs text-white/70">
- <Link to="/" className="hover:text-[#E71920]">Home</Link>
- <span>/</span>
- <Link to="/industries" className="hover:text-[#E71920]">Industry Sectors</Link>
- <span>/</span>
- <Link to="/industries/power-sector" className="hover:text-[#E71920]">Power Sector</Link>
- <span>/</span>
- <span className="text-white">Distribution</span>
- </nav>
- <p className="mb-3 text-xs font-bold uppercase tracking-[0.28em] text-[#E71920]">
- Power Sector / Distribution
- </p>
- <h1 className="max-w-3xl font-display text-3xl font-bold leading-tight md:text-5xl">
- Distribution
- </h1>
- <div className="mt-5 h-1 w-20 rounded-full bg-[#E71920]" />
- <p className="mt-6 max-w-3xl text-base leading-relaxed text-white/85 md:text-lg">
- Shylendra Electronics supports the power distribution sector with advanced
- testing and measurement solutions to ensure safe, reliable and efficient
- operation of electrical distribution systems. These products help in
- insulation testing, earthing analysis, safety verification and preventive
- maintenance for distribution infrastructure.
- </p>
- </div>
- </section>
+  const [productsList, setProductsList] = useState<Product[]>(products);
 
-  {/* Intro text block */}
-  <section className="bg-white py-10 md:py-12">
-   <div className="container-page">
-    <p className="max-w-4xl text-base leading-relaxed text-slate-600 md:text-[17px]">
-     Power distribution is an important cluster of industries that include the production of machinery, electric lines and transformers as well as line management systems (such as "smart-grid" technology) that improve efficiency. For providing power to massive infrastructure, streamlined and efficient power distribution is necessary. For enhancing the efficiency of power distribution, we have effective power efficiency solutions and equipment.
-    </p>
-   </div>
-  </section>
+  const loadLive = () => {
+    fetch("/api/products")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          const matched = data.filter(
+            (p) =>
+              p.power_sector_category === "distribution" ||
+              p.powerSectorCategory === "distribution" ||
+              p.category?.toLowerCase().includes("distribution")
+          );
 
- {/* Products */}
+          const result: Product[] = products.map((item) => ({ ...item }));
+
+          for (const p of matched) {
+            const pSlug = (p.slug || p.id || "").toLowerCase().trim();
+            const pTitle = (p.name || p.title || "").toLowerCase().trim();
+
+            const existingIdx = result.findIndex((item) => {
+              const itemTitle = (item.name || "").toLowerCase().trim();
+              return (
+                (pSlug && itemTitle.includes(pSlug)) ||
+                (pTitle && itemTitle === pTitle)
+              );
+            });
+
+            if (existingIdx !== -1) {
+              const cur = result[existingIdx];
+              result[existingIdx] = {
+                ...cur,
+                name: p.name || cur.name,
+                category: "Power Sector / Distribution",
+                img: p.image && !p.image.includes("placeholder") ? p.image : cur.img,
+                features: Array.isArray(p.features) && p.features.length > 0 ? p.features : cur.features,
+              };
+            } else {
+              result.push({
+                name: p.name,
+                category: "Power Sector / Distribution",
+                img: p.image || "/assets/product-placeholder.png",
+                features: Array.isArray(p.features) ? p.features : [],
+              });
+            }
+          }
+
+          setProductsList(result);
+        }
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadLive();
+    window.addEventListener("shylendra_products_changed", loadLive);
+    return () => window.removeEventListener("shylendra_products_changed", loadLive);
+  }, []);
+
+  return (
+    <SiteLayout>
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-[#061A30] text-white">
+        <div className="absolute inset-0 bg-grid-pattern opacity-10" />
+        <div className="container-page relative py-16 md:py-24">
+          <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs text-white/70">
+            <Link to="/" className="hover:text-[#E71920]">Home</Link>
+            <span>/</span>
+            <Link to="/industries" className="hover:text-[#E71920]">Industry Sectors</Link>
+            <span>/</span>
+            <Link to="/industries/power-sector" className="hover:text-[#E71920]">Power Sector</Link>
+            <span>/</span>
+            <span className="text-white">Distribution</span>
+          </nav>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.28em] text-[#E71920]">
+            Power Sector / Distribution
+          </p>
+          <h1 className="max-w-3xl font-display text-3xl font-bold leading-tight md:text-5xl">
+            Distribution
+          </h1>
+          <div className="mt-5 h-1 w-20 rounded-full bg-[#E71920]" />
+          <p className="mt-6 max-w-3xl text-base leading-relaxed text-white/85 md:text-lg">
+            Shylendra Electronics supports the power distribution sector with advanced
+            testing and measurement solutions to ensure safe, reliable and efficient
+            operation of electrical distribution systems. These products help in
+            insulation testing, earthing analysis, safety verification and preventive
+            maintenance for distribution infrastructure.
+          </p>
+        </div>
+      </section>
+
+      {/* Intro text block */}
+      <section className="bg-white py-10 md:py-12">
+        <div className="container-page">
+          <p className="max-w-4xl text-base leading-relaxed text-slate-600 md:text-[17px]">
+            Power distribution is an important cluster of industries that include the production of machinery, electric lines and transformers as well as line management systems (such as "smart-grid" technology) that improve efficiency. For providing power to massive infrastructure, streamlined and efficient power distribution is necessary. For enhancing the efficiency of power distribution, we have effective power efficiency solutions and equipment.
+          </p>
+        </div>
+      </section>
+
+      {/* Products Grid */}
+      <section className="py-12 bg-slate-50">
+        <div className="container-page">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {productsList.map((p, index) => (
+              <ProductCard key={p.name} p={p} index={index} />
+            ))}
+          </div>
+        </div>
+      </section>
 
  {/* CTA */}
  <section className="bg-[#061A30] py-16 text-white">

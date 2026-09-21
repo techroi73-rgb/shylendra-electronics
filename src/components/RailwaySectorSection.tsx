@@ -48,7 +48,7 @@ export function RailwaySectorSection() {
     category: "",
   });
 
-  useEffect(() => {
+  const loadLive = useCallback(() => {
     fetch("/api/products")
       .then((r) => r.json())
       .then((data) => {
@@ -57,15 +57,20 @@ export function RailwaySectorSection() {
       .catch((err) => console.error(err));
   }, []);
 
-  // Filter products strictly per category and exclude duplicates (like duplicate 3rd rail detector)
+  useEffect(() => {
+    loadLive();
+    window.addEventListener("shylendra_products_changed", loadLive);
+    return () => window.removeEventListener("shylendra_products_changed", loadLive);
+  }, [loadLive]);
+
+  // Merge static baseline with live database products (updates existing in-place, appends new additions)
   const getProductsForCategory = useCallback(
     (categoryId: "metro-railways" | "railway-application") => {
+      let baseList: Product[];
       if (categoryId === "metro-railways") {
-        // Strictly the 2 official Metro products: VDE detector and Multisafe
         const allowedSlugs = new Set(["3rd-rail-voltage-detector-vde", "multisafe-voltage-detector"]);
-        return staticProducts.filter((p) => allowedSlugs.has(p.slug));
+        baseList = staticProducts.filter((p) => allowedSlugs.has(p.slug)).map((p) => ({ ...p }));
       } else {
-        // Strictly the official Railway Application products
         const allowedSlugs = new Set([
           "relay-testing-rdso-specification",
           "insulation-resistance-tester",
@@ -73,10 +78,78 @@ export function RailwaySectorSection() {
           "clamp-on-earth-tester",
           "tietzsch",
         ]);
-        return staticProducts.filter((p) => allowedSlugs.has(p.slug));
+        baseList = staticProducts.filter((p) => allowedSlugs.has(p.slug)).map((p) => ({ ...p }));
       }
+
+      if (!liveProducts || liveProducts.length === 0) return baseList;
+
+      const result = [...baseList];
+
+      // Find all live products relevant to this category
+      const relevantDb = liveProducts.filter((p) => {
+        const pSec = p.railway_category || p.railwayCategory;
+        if (pSec === categoryId) return true;
+        const pInd = Array.isArray(p.industries) ? p.industries : [];
+        if (categoryId === "metro-railways") {
+          return pInd.includes("Metro Railways") || p.category?.toLowerCase().includes("metro");
+        } else {
+          return pInd.includes("Railways") || pInd.includes("Railway Application") || p.category?.toLowerCase().includes("railway");
+        }
+      });
+
+      for (const p of relevantDb) {
+        const pSlug = (p.slug || p.id || "").toLowerCase().trim();
+        const pId = (p.id ? String(p.id) : "").toLowerCase().trim();
+        const pTitle = (p.name || p.title || "").toLowerCase().trim();
+
+        const existingIdx = result.findIndex((item) => {
+          const itemSlug = (item.slug || item.id || "").toLowerCase().trim();
+          const itemId = (item.id ? String(item.id) : "").toLowerCase().trim();
+          const itemTitle = (item.name || item.title || "").toLowerCase().trim();
+          return (
+            (pSlug && (itemSlug === pSlug || itemId === pSlug)) ||
+            (pId && (itemId === pId || itemSlug === pId)) ||
+            (pTitle && itemTitle === pTitle)
+          );
+        });
+
+        if (existingIdx !== -1) {
+          const cur = result[existingIdx];
+          result[existingIdx] = {
+            ...cur,
+            name: p.name || cur.name,
+            title: p.name || cur.name,
+            description: p.description || cur.description,
+            shortDescription: p.overview || p.description || cur.description,
+            features: Array.isArray(p.features) && p.features.length > 0 ? p.features : cur.features,
+            image: p.image && !p.image.includes("placeholder") ? p.image : cur.image,
+            specs: Array.isArray(p.specs) && p.specs.length > 0 ? p.specs : cur.specs,
+          };
+        } else {
+          // Genuinely new custom product added from Admin
+          result.push({
+            id: p.id || p.slug,
+            slug: p.slug || p.id,
+            name: p.name,
+            title: p.name,
+            brand: p.brand || "Chauvin Arnoux",
+            category: categoryId === "metro-railways" ? "Railways / Metro Railways" : "Railways / Mainline Application",
+            image: p.image || "/assets/product-placeholder.png",
+            description: p.description || "",
+            shortDescription: p.overview || p.description || "",
+            features: Array.isArray(p.features) ? p.features : [],
+            specs: Array.isArray(p.specs) ? p.specs : [],
+            overview: p.overview || "",
+            applications: Array.isArray(p.applications) ? p.applications : [],
+            industries: Array.isArray(p.industries) ? p.industries : ["Railways & Metro"],
+            downloads: Array.isArray(p.downloads) ? p.downloads : [],
+          } as any);
+        }
+      }
+
+      return result;
     },
-    [],
+    [liveProducts],
   );
 
   const handleOpenModal = useCallback((title: string, category: string) => {
