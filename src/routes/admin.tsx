@@ -227,6 +227,7 @@ function AdminPage() {
     if (!confirm(`Sync ${staticCatalog.length} products from Industry Catalog to the database?`)) return;
     setLoading(true);
     try {
+      localStorage.removeItem("admin_products_override");
       const res = await fetch("/api/products/sync-all", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
