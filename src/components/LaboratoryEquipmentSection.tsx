@@ -158,28 +158,56 @@ export function LaboratoryEquipmentSection({ stackList = false }: { stackList?: 
   const baseActive = laboratoryEquipmentCategories.find((c) => c.id === activeId)!;
 
   const active = useMemo(() => {
+    const items = baseActive.products.map((p) => ({ ...p }));
+
     const dbLab = liveProducts.filter((p) => {
       const pInd = Array.isArray(p.industries) ? p.industries : [];
-      return pInd.includes("Laboratory Equipment") || (p.category && p.category.toLowerCase().includes("lab"));
-    }).map((p) => ({
-      id: p.id || p.slug,
-      title: p.name || p.title,
-      image: p.image || "/assets/product-placeholder.png",
-      category: p.category || "Laboratory Equipment",
-      brand: p.brand,
-      shortDescription: p.description || p.overview || "",
-      features: Array.isArray(p.features) ? p.features : [],
-      slug: p.slug || p.id,
-      quoteSubject: p.name || p.title,
-      imageAlt: p.name || p.title,
-    }));
+      return pInd.includes("Laboratory Equipment") || pInd.includes("Laboratory");
+    });
 
-    const staticSlugs = new Set(baseActive.products.map((p) => p.slug || p.id));
-    const newLab = dbLab.filter((p) => !staticSlugs.has(p.slug) && !staticSlugs.has(p.id));
+    for (const p of dbLab) {
+      const pSlug = (p.slug || p.id || "").toLowerCase().trim();
+      const pId = (p.id ? String(p.id) : "").toLowerCase().trim();
+      const pTitle = (p.name || p.title || "").toLowerCase().trim();
+
+      const existingIdx = items.findIndex((item) => {
+        const itemSlug = (item.slug || item.id || "").toLowerCase().trim();
+        const itemId = (item.id ? String(item.id) : "").toLowerCase().trim();
+        const itemTitle = (item.title || "").toLowerCase().trim();
+        return (
+          (pSlug && (itemSlug === pSlug || itemId === pSlug)) ||
+          (pId && (itemId === pId || itemSlug === pId)) ||
+          (pTitle && itemTitle === pTitle)
+        );
+      });
+
+      const normalized = {
+        id: p.id || p.slug,
+        title: p.name || p.title,
+        image: p.image && !p.image.includes("placeholder") ? p.image : (existingIdx !== -1 ? items[existingIdx].image : "/assets/product-placeholder.png"),
+        category: p.category || "Laboratory Equipment",
+        brand: p.brand || (existingIdx !== -1 ? items[existingIdx].brand : "Doble"),
+        shortDescription: p.description || p.overview || (existingIdx !== -1 ? items[existingIdx].shortDescription : ""),
+        features: Array.isArray(p.features) && p.features.length > 0 ? p.features : (existingIdx !== -1 ? items[existingIdx].features : []),
+        slug: p.slug || p.id,
+        quoteSubject: p.name || p.title,
+        imageAlt: p.name || p.title,
+      };
+
+      if (existingIdx !== -1) {
+        items[existingIdx] = {
+          ...items[existingIdx],
+          ...normalized,
+          image: normalized.image || items[existingIdx].image,
+        };
+      } else {
+        items.push(normalized);
+      }
+    }
 
     return {
       ...baseActive,
-      products: [...baseActive.products, ...newLab],
+      products: items,
     };
   }, [baseActive, liveProducts]);
 

@@ -92,7 +92,7 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
       },
       {
         id: "tan-delta-kit",
-        slug: "capacitance-tan-delta-kit",
+        slug: "capacitance-tan-delta-test-kit",
         title: "Capacitance and Tan Delta testing kit",
         brand: "Doble",
         category: "Power Sector / Generating Plant",
@@ -163,7 +163,7 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
       },
       {
         id: "ir-tester-15kv",
-        slug: "insulation-tester-15kv",
+        slug: "insulation-resistance-tester-1kv-15kv",
         title: "Insulation Resistance tester from 1kV to 15kV",
         brand: "Chauvin Arnoux",
         category: "Power Sector / Generating Plant",
@@ -232,7 +232,7 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
       },
       {
         id: "step-touch",
-        slug: "step-touch-line-impedance",
+        slug: "step-touch-line-impedance-test",
         title: "Step & Touch and Line impedance Test",
         brand: "Doble",
         category: "Power Sector / Transmission Segment",
@@ -247,7 +247,7 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
       },
       {
         id: "earthing-tools",
-        slug: "earthing-safety-tools",
+        slug: "earthing-short-circuiting-voltage-detector-safety-tools",
         title: "Earthing & Short-Circuiting devices, Voltage detectors",
         brand: "Sofamel",
         category: "Power Sector / Transmission Segment",
@@ -262,7 +262,7 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
       },
       {
         id: "primary-injection-test-kit",
-        slug: "primary-injection-test-kit",
+        slug: "primary-injection-high-current-test-set",
         title: "Primary injection test kit",
         brand: "Doble",
         category: "Power Sector / Transmission Segment",
@@ -277,7 +277,7 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
       },
       {
         id: "partial-discharge-test",
-        slug: "partial-discharge-test-system",
+        slug: "partial-discharge-test",
         title: "Partial Discharge Test",
         brand: "Doble",
         category: "Power Sector / Transmission Segment",
@@ -348,7 +348,7 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
       },
       {
         id: "earth-tester",
-        slug: "earth-tester-ca6471",
+        slug: "earth-tester",
         title: "Earth Tester CA 6471",
         brand: "Chauvin Arnoux",
         category: "Power Sector / Distribution",
@@ -365,7 +365,7 @@ const POWER_SECTOR_PAGE_DATA: PowerSectorCategorySection[] = [
       },
       {
         id: "pqa",
-        slug: "power-quality-analyser-ca8345",
+        slug: "power-quality-analyzer-ca-8345",
         title: "Power Quality Analyser CA 8345",
         brand: "Chauvin Arnoux",
         category: "Power Sector / Distribution",
@@ -416,32 +416,61 @@ export function PowerSectorPageContent() {
 
   const pageData = useMemo(() => {
     return POWER_SECTOR_PAGE_DATA.map((sec) => {
+      // Start with the base section products
+      const items: PowerProduct[] = sec.products.map((p) => ({ ...p }));
+
+      // Find any live products for this section from the database/API
       const dbProds = liveProducts.filter((p) => {
         const pSec = p.power_sector_category || p.powerSectorCategory;
         const pInd = Array.isArray(p.industries) ? p.industries : [];
-        const matchesInd = pInd.includes("Power Sector") || (p.category && p.category.toLowerCase().includes("power"));
-        if (!matchesInd) return false;
-        if (pSec) return pSec === sec.id;
-        return p.category && p.category.toLowerCase().includes(sec.id.replace("-", " "));
-      }).map((p) => ({
-        id: p.id || p.slug,
-        slug: p.slug || p.id,
-        title: p.name || p.title,
-        brand: p.brand,
-        category: p.category || `Power Sector / ${sec.name}`,
-        powerSectorCategory: sec.id,
-        image: p.image || "/assets/product-placeholder.png",
-        shortDescription: p.description || p.overview || "",
-        features: Array.isArray(p.features) ? p.features : [],
-      }));
+        const matchesInd = pInd.includes("Power Sector");
+        if (!matchesInd && !pSec) return false;
+        return pSec === sec.id;
+      });
 
-      // Combine static products with DB products (avoiding duplicates by slug/id)
-      const existingSlugs = new Set(sec.products.map((p) => p.slug || p.id));
-      const newProds = dbProds.filter((p) => !existingSlugs.has(p.slug) && !existingSlugs.has(p.id));
+      // Update in-place if already existing (by slug, id, or title), or append only genuinely new custom products
+      for (const p of dbProds) {
+        const pSlug = (p.slug || p.id || "").toLowerCase().trim();
+        const pId = (p.id ? String(p.id) : "").toLowerCase().trim();
+        const pTitle = (p.name || p.title || "").toLowerCase().trim();
+
+        const existingIdx = items.findIndex((item) => {
+          const itemSlug = (item.slug || item.id || "").toLowerCase().trim();
+          const itemId = (item.id ? String(item.id) : "").toLowerCase().trim();
+          const itemTitle = (item.title || "").toLowerCase().trim();
+          return (
+            (pSlug && (itemSlug === pSlug || itemId === pSlug)) ||
+            (pId && (itemId === pId || itemSlug === pId)) ||
+            (pTitle && itemTitle === pTitle)
+          );
+        });
+
+        const normalized: PowerProduct = {
+          id: p.id || p.slug,
+          slug: p.slug || p.id,
+          title: p.name || p.title,
+          brand: p.brand || (existingIdx !== -1 ? items[existingIdx].brand : "Doble"),
+          category: p.category || `Power Sector / ${sec.name}`,
+          powerSectorCategory: sec.id,
+          image: p.image && !p.image.includes("placeholder") ? p.image : (existingIdx !== -1 ? items[existingIdx].image : "/assets/product-placeholder.png"),
+          shortDescription: p.description || p.overview || (existingIdx !== -1 ? items[existingIdx].shortDescription : ""),
+          features: Array.isArray(p.features) && p.features.length > 0 ? p.features : (existingIdx !== -1 ? items[existingIdx].features : []),
+        };
+
+        if (existingIdx !== -1) {
+          items[existingIdx] = {
+            ...items[existingIdx],
+            ...normalized,
+            image: normalized.image || items[existingIdx].image,
+          };
+        } else {
+          items.push(normalized);
+        }
+      }
 
       return {
         ...sec,
-        products: [...sec.products, ...newProds],
+        products: items,
       };
     });
   }, [liveProducts]);
