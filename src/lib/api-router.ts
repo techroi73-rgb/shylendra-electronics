@@ -967,7 +967,26 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         [jobId || null, jobTitle, name, email, phone, resumeFileId, resumeUrl, message]
       );
 
-      return new Response(JSON.stringify({ success: true, application: res.rows[0] }), {
+      const application = res.rows[0] || {};
+
+      // Send email notification for career application
+      try {
+        await sendEnquiryNotification({
+          id: application.id || Date.now(),
+          name,
+          email,
+          phone,
+          service_or_product: `Career Application — ${jobTitle || "Open Position"}`,
+          category: "Career Application",
+          message: `Job Applied For: ${jobTitle || "Not specified"}\nApplicant: ${name}\nPhone: ${phone || "Not provided"}\nEmail: ${email}\nResume: ${resumeUrl || "Not uploaded"}\n\nMessage / Cover Note:\n${message || "No message provided."}`,
+          source_url: "/careers",
+          created_at: application.created_at || new Date().toISOString(),
+        });
+      } catch (mailErr: any) {
+        console.error("[Career Application Email Error]", mailErr.message);
+      }
+
+      return new Response(JSON.stringify({ success: true, application }), {
         status: 201,
         headers: { "Content-Type": "application/json" },
       });
