@@ -70,19 +70,11 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
     if (map.get("smtp_pass")) pass = map.get("smtp_pass")!;
     if (map.get("smtp_from")) from = map.get("smtp_from")!;
 
-    // Resolve recipient INSIDE try where map is in scope
-    if (mode === "testing") {
-      to = process.env.TEST_EMAIL || map.get("test_email") || "smithag302@gmail.com";
-    } else {
-      to = process.env.EMAIL_TO || map.get("smtp_to") || map.get("contact_email") || "info@shylendraelectronics.in";
-    }
+    // Ensure all customer enquiries ALWAYS go to info@shylendraelectronics.in
+    to = process.env.EMAIL_TO || map.get("smtp_to") || map.get("contact_email") || "info@shylendraelectronics.in";
   } catch (_err) {
-    // Database unavailable — use env vars or safe defaults
-    if (mode === "testing") {
-      to = process.env.TEST_EMAIL || "smithag302@gmail.com";
-    } else {
-      to = process.env.EMAIL_TO || "info@shylendraelectronics.in";
-    }
+    // Database unavailable — use safe default
+    to = process.env.EMAIL_TO || "info@shylendraelectronics.in";
   }
 
   if (!from) {
@@ -381,7 +373,7 @@ export async function verifySmtpConnection(customConfig?: Partial<SmtpConfig>): 
  * Sends a test email to verify that SMTP settings and delivery are functional
  */
 export async function sendTestEmail(
-  targetEmail: string = "smithag302@gmail.com",
+  targetEmail: string = "info@shylendraelectronics.in",
   customConfig?: Partial<SmtpConfig>
 ): Promise<{ success: boolean; messageId?: string; error?: string; target?: string }> {
   try {

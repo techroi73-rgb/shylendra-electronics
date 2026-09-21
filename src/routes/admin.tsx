@@ -143,7 +143,7 @@ function AdminPage() {
   const [specsList, setSpecsList] = useState<{ label: string; value: string }[]>([]);
 
   // SMTP Test Email & Verification State
-  const [smtpTestEmail, setSmtpTestEmail] = useState("smithag302@gmail.com");
+  const [smtpTestEmail, setSmtpTestEmail] = useState("info@shylendraelectronics.in");
   const [smtpTesting, setSmtpTesting] = useState(false);
   const [smtpTestResult, setSmtpTestResult] = useState<{ success?: boolean; message?: string } | null>(null);
   const [smtpVerifying, setSmtpVerifying] = useState(false);
@@ -192,7 +192,7 @@ function AdminPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          to: smtpTestEmail || "smithag302@gmail.com",
+          to: smtpTestEmail || "info@shylendraelectronics.in",
           user: siteSettings.smtp_user || "",
           pass: siteSettings.smtp_pass || "",
           host: siteSettings.smtp_host || "ns1.sslsecure.co.in",

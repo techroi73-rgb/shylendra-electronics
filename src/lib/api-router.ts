@@ -834,8 +834,8 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         ["smtp_secure", String(body.secure !== false)],
         ["smtp_user", body.user || ""],
         ["smtp_from", body.from || body.user || "info@shylendraelectronics.in"],
-        ["email_mode", body.mode === "testing" ? "testing" : "production"],
-        ["smtp_to", body.to || (body.mode === "testing" ? "smithag302@gmail.com" : "info@shylendraelectronics.in")],
+        ["email_mode", "production"],
+        ["smtp_to", body.to || "info@shylendraelectronics.in"],
       ];
 
       if (body.pass) {
@@ -871,7 +871,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
 
     if (pathname === "/api/admin/smtp/test" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
-      const targetEmail = body.to || (body.mode === "testing" ? "smithag302@gmail.com" : "info@shylendraelectronics.in");
+      const targetEmail = body.to || "info@shylendraelectronics.in";
       const customConfig = body.config || (body.user ? body : undefined);
 
       const result = await sendTestEmail(targetEmail, customConfig);
