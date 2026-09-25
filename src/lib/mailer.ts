@@ -37,7 +37,7 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
   let secure = process.env.SMTP_SECURE !== undefined ? process.env.SMTP_SECURE === "true" : port === 465;
   let user = process.env.SMTP_USER || process.env.SMTP_EMAIL || "shylendraelectronics@roiclients.co.in";
   let pass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || "uKA0W3olmuW6W";
-  let from = process.env.SMTP_FROM || "shylendraelectronics@roiclients.co.in";
+  let from = process.env.SMTP_FROM || "info@shylendraelectronics.in";
 
   // Mode: "testing" sends to smithag302@gmail.com; "production" sends to info@shylendraelectronics.in
   let mode: "testing" | "production" =
@@ -70,6 +70,11 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
     if (map.get("smtp_pass")) pass = map.get("smtp_pass")!;
     if (map.get("smtp_from")) from = map.get("smtp_from")!;
 
+    // Sanitize from address — never expose roiclients.co.in to customers or recipients
+    if (!from || from.includes("roiclients.co.in")) {
+      from = "info@shylendraelectronics.in";
+    }
+
     // Ensure all customer enquiries ALWAYS go to info@shylendraelectronics.in
     to = process.env.EMAIL_TO || map.get("smtp_to") || map.get("contact_email") || "info@shylendraelectronics.in";
   } catch (_err) {
@@ -77,8 +82,8 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
     to = process.env.EMAIL_TO || "info@shylendraelectronics.in";
   }
 
-  if (!from) {
-    from = user || "shylendraelectronics@roiclients.co.in";
+  if (!from || from.includes("roiclients.co.in")) {
+    from = "info@shylendraelectronics.in";
   }
 
   return { host, port, secure, user, pass, from, to, mode };

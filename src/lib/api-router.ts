@@ -544,11 +544,11 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         working_hours: "Monday – Saturday: 9:00 AM – 6:30 PM",
         google_maps_url: "https://www.google.com/maps?q=3rd+Floor,+52,+9th+Main+Rd,+Jayanagar,+Bengaluru,+Karnataka+560011&output=embed",
         smtp_host: "ns1.sslsecure.co.in",
-        smtp_port: "587",
-        smtp_secure: "false",
+        smtp_port: "465",
+        smtp_secure: "true",
         smtp_user: "shylendraelectronics@roiclients.co.in",
         smtp_pass: "",
-        smtp_from: "shylendraelectronics@roiclients.co.in",
+        smtp_from: "info@shylendraelectronics.in",
         smtp_to: "info@shylendraelectronics.in",
         email_mode: "production",
       };
@@ -833,7 +833,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         ["smtp_port", String(body.port || 465)],
         ["smtp_secure", String(body.secure !== false)],
         ["smtp_user", body.user || ""],
-        ["smtp_from", body.from || body.user || "info@shylendraelectronics.in"],
+        ["smtp_from", (body.from && !body.from.includes("roiclients.co.in")) ? body.from : "info@shylendraelectronics.in"],
         ["email_mode", "production"],
         ["smtp_to", body.to || "info@shylendraelectronics.in"],
       ];
