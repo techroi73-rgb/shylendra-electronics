@@ -15,8 +15,12 @@ export function EnquiryModal({ isOpen, onClose, productName, productCategory, pr
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [message, setMessage] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(productName || "");
+  const [message, setMessage] = useState(
+    productName
+      ? `I am interested in acquiring a quotation, price details and technical specifications for : ${productName}.`
+      : "I am interested in acquiring a quotation, price details and technical specifications."
+  );
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -28,14 +32,24 @@ export function EnquiryModal({ isOpen, onClose, productName, productCategory, pr
   }, []);
 
   useEffect(() => {
-    if (productName) {
-      setSelectedProduct(productName);
+    const activeProd = productName || selectedProduct || "";
+    if (activeProd) {
+      setSelectedProduct(activeProd);
       setMessage(
-        `I am interested in acquiring a quotation, price details${price ? ` (${price})` : ""}, and technical specifications for: ${productName}.`
+        `I am interested in acquiring a quotation, price details and technical specifications for : ${activeProd}.`
       );
     }
     setSubmitted(false);
-  }, [productName, price, isOpen]);
+  }, [productName, isOpen]);
+
+  const handleProductChange = (val: string) => {
+    setSelectedProduct(val);
+    setMessage(
+      val
+        ? `I am interested in acquiring a quotation, price details and technical specifications for : ${val}.`
+        : "I am interested in acquiring a quotation, price details and technical specifications."
+    );
+  };
 
   if (!isOpen || !isMounted) return null;
 
@@ -137,7 +151,7 @@ export function EnquiryModal({ isOpen, onClose, productName, productCategory, pr
                   type="text"
                   required
                   value={selectedProduct}
-                  onChange={(e) => setSelectedProduct(e.target.value)}
+                  onChange={(e) => handleProductChange(e.target.value)}
                   className="w-full p-1.5 bg-white border border-amber-300 rounded-lg text-slate-900 font-bold text-[13px] focus:ring-2 focus:ring-amber-500 focus:outline-none"
                   placeholder="Product name"
                 />
