@@ -37,7 +37,7 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
   let secure = process.env.SMTP_SECURE !== undefined ? process.env.SMTP_SECURE === "true" : port === 465;
   let user = process.env.SMTP_USER || process.env.SMTP_EMAIL || "shylendraelectronics@roiclients.co.in";
   let pass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || "uKA0W3olmuW6W";
-  let from = process.env.SMTP_FROM || "info@shylendraelectronics.in";
+  let from = process.env.SMTP_FROM || user || "shylendraelectronics@roiclients.co.in";
 
   // Mode: "testing" sends to smithag302@gmail.com; "production" sends to info@shylendraelectronics.in
   let mode: "testing" | "production" =
@@ -70,9 +70,9 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
     if (map.get("smtp_pass")) pass = map.get("smtp_pass")!;
     if (map.get("smtp_from")) from = map.get("smtp_from")!;
 
-    // Sanitize from address — never expose roiclients.co.in to customers or recipients
-    if (!from || from.includes("roiclients.co.in")) {
-      from = "info@shylendraelectronics.in";
+    // Authenticated SMTP mailbox is required for SPF validation so Zoho Mail doesn't bounce
+    if (!from) {
+      from = user || "shylendraelectronics@roiclients.co.in";
     }
 
     // Ensure all customer enquiries ALWAYS go to info@shylendraelectronics.in
@@ -82,8 +82,8 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
     to = process.env.EMAIL_TO || "info@shylendraelectronics.in";
   }
 
-  if (!from || from.includes("roiclients.co.in")) {
-    from = "info@shylendraelectronics.in";
+  if (!from) {
+    from = user || "shylendraelectronics@roiclients.co.in";
   }
 
   return { host, port, secure, user, pass, from, to, mode };
@@ -325,7 +325,7 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
 </html>`;
 
     const info = await transporter.sendMail({
-      from: `"Shylendra Electronics" <${config.from}>`,
+      from: `"Shylendra Electronics (Website Enquiry)" <${config.from}>`,
       to: recipient,
       replyTo: inquiry.email ? `"${inquiry.name}" <${inquiry.email}>` : config.from,
       subject: subject,
@@ -360,7 +360,7 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
         const fbRecipient = fbConfig.to || "info@shylendraelectronics.in";
 
         const fbInfo = await fbTransporter.sendMail({
-          from: `"Shylendra Electronics" <${fbConfig.from}>`,
+          from: `"Shylendra Electronics (Website Enquiry)" <${fbConfig.from}>`,
           to: fbRecipient,
           replyTo: inquiry.email ? `"${inquiry.name}" <${inquiry.email}>` : fbConfig.from,
           subject: `[Customer Enquiry] ${inquiry.service_or_product || "General Requirement"} — ${inquiry.name}`,

@@ -99,7 +99,7 @@ const DEFAULT_FALLBACK_SETTINGS: Record<string, string> = {
   smtp_secure: "true",
   smtp_user: "shylendraelectronics@roiclients.co.in",
   smtp_pass: "",
-  smtp_from: "info@shylendraelectronics.in",
+  smtp_from: "shylendraelectronics@roiclients.co.in",
   smtp_to: "info@shylendraelectronics.in",
   email_mode: "production",
 };
@@ -198,7 +198,7 @@ function AdminPage() {
           host: siteSettings.smtp_host || "ns1.sslsecure.co.in",
           port: parseInt(siteSettings.smtp_port || "465", 10),
           secure: (siteSettings.smtp_secure ?? "true") !== "false",
-          from: siteSettings.smtp_from || siteSettings.smtp_user || "info@shylendraelectronics.in",
+          from: siteSettings.smtp_from || siteSettings.smtp_user || "shylendraelectronics@roiclients.co.in",
         }),
       });
       const data = await res.json();
@@ -2128,12 +2128,12 @@ function AdminPage() {
                   <label className="block text-slate-700 font-semibold mb-1">Sender Email (From)</label>
                   <input
                     type="email"
-                    value={siteSettings.smtp_from || "info@shylendraelectronics.in"}
+                    value={siteSettings.smtp_from || siteSettings.smtp_user || "shylendraelectronics@roiclients.co.in"}
                     onChange={(e) => setSiteSettings({ ...siteSettings, smtp_from: e.target.value })}
                     className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900"
-                    placeholder="info@shylendraelectronics.in"
+                    placeholder="shylendraelectronics@roiclients.co.in"
                   />
-                  <span className="text-[10px] text-slate-500 mt-0.5 block">Must match domain or authorized mailbox</span>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Authenticated mailbox address (prevents spam/spoofing rejections)</span>
                 </div>
               </div>
 

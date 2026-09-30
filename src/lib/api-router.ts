@@ -548,7 +548,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         smtp_secure: "true",
         smtp_user: "shylendraelectronics@roiclients.co.in",
         smtp_pass: "",
-        smtp_from: "info@shylendraelectronics.in",
+        smtp_from: "shylendraelectronics@roiclients.co.in",
         smtp_to: "info@shylendraelectronics.in",
         email_mode: "production",
       };
@@ -832,7 +832,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         ["smtp_port", String(body.port || 465)],
         ["smtp_secure", String(body.secure !== false)],
         ["smtp_user", body.user || ""],
-        ["smtp_from", (body.from && !body.from.includes("roiclients.co.in")) ? body.from : "info@shylendraelectronics.in"],
+        ["smtp_from", body.from || "shylendraelectronics@roiclients.co.in"],
         ["email_mode", "production"],
         ["smtp_to", body.to || "info@shylendraelectronics.in"],
       ];
