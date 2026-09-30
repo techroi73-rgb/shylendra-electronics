@@ -1019,6 +1019,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       let message = "";
       let resumeFileId = "";
       let resumeUrl = "";
+      let file: File | null = null;  // ← fix: declare file variable
 
       const contentType = request.headers.get("content-type") || "";
 
@@ -1043,17 +1044,27 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         file = formData.get("resume") as File | null;
       }
 
-      // Check for existing application from this candidate (email or phone) - Only 1 application allowed
+      // Validate required fields
+      if (!name || !email) {
+        return new Response(
+          JSON.stringify({ error: "Name and email are required." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      // ─── Duplicate check: BOTH email AND phone must match to block ───
+      // Rule: same email + same phone → already applied (block)
+      //       different email OR different phone → new candidate (allow)
       const cleanEmail = (email || "").trim().toLowerCase();
       const rawPhone = (phone || "").trim();
       const phoneDigits = rawPhone.replace(/\D/g, "").slice(-10);
 
-      if (cleanEmail || phoneDigits) {
+      if (cleanEmail && phoneDigits) {
         try {
           const existing = await query(
             `SELECT id, applicant_name, job_title, created_at FROM job_applications 
-             WHERE (LOWER(TRIM(email)) = $1 AND $1 != '')
-                OR ($2 != '' AND RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $2)
+             WHERE LOWER(TRIM(email)) = $1
+               AND RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $2
              ORDER BY created_at DESC LIMIT 1`,
             [cleanEmail, phoneDigits]
           );
@@ -1062,7 +1073,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
             const prev = existing.rows[0];
             return new Response(
               JSON.stringify({
-                error: "You have already submitted an application. Only one application per candidate is permitted.",
+                error: "An application has already been submitted with this exact email address and phone number. Only one application per candidate is permitted.",
                 alreadyApplied: true,
                 previousApplication: {
                   jobTitle: prev.job_title,
@@ -1073,25 +1084,43 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
             );
           }
         } catch (dbCheckErr: any) {
-          console.warn("[Career Application Check Error]", dbCheckErr.message);
+          console.warn("[Career Application Duplicate Check Error]", dbCheckErr.message);
+          // Continue — don't block valid applications due to DB check failure
         }
       }
 
-      if (file) {
-        const arrayBuffer = await file.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
-        const saved = await saveStorageFile("resumes", file.name, file.type || "application/pdf", buffer);
-        resumeFileId = saved.id;
-        resumeUrl = saved.url;
+      // ─── Upload CV file if provided ───
+      if (file && file.size > 0) {
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const buffer = Buffer.from(arrayBuffer);
+          const saved = await saveStorageFile("resumes", file.name, file.type || "application/pdf", buffer);
+          resumeFileId = saved.id;
+          resumeUrl = saved.url;
+        } catch (uploadErr: any) {
+          console.error("[Career CV Upload Error]", uploadErr.message);
+          // CV upload failed — still save application without CV link
+          resumeFileId = "";
+          resumeUrl = "";
+        }
       }
 
-      const res = await query(
-        `INSERT INTO job_applications (job_id, job_title, applicant_name, email, phone, resume_file_id, resume_url, message)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, created_at`,
-        [jobId || null, jobTitle, name, email, phone, resumeFileId, resumeUrl, message]
-      );
-
-      const application = res.rows[0] || {};
+      // ─── Insert application into database ───
+      let application: any = {};
+      try {
+        const res = await query(
+          `INSERT INTO job_applications (job_id, job_title, applicant_name, email, phone, resume_file_id, resume_url, message)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, created_at`,
+          [jobId || null, jobTitle, name, email, phone, resumeFileId, resumeUrl, message]
+        );
+        application = res.rows[0] || {};
+      } catch (dbErr: any) {
+        console.error("[Career Application DB Insert Error]", dbErr.message);
+        return new Response(
+          JSON.stringify({ error: "Failed to save application. Please try again." }),
+          { status: 500, headers: { "Content-Type": "application/json" } }
+        );
+      }
 
       // Send email notification for career application in background (non-blocking)
       sendEnquiryNotification({
