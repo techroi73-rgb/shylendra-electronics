@@ -90,6 +90,25 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
   return { host, port, secure, user, pass, from, to, mode };
 }
 
+// In-memory deduplication cache to prevent duplicate dispatches
+const recentEnquiryDispatches = new Map<string, number>();
+
+function isDuplicateDispatch(key: string, windowMs = 60000): boolean {
+  const now = Date.now();
+  const prev = recentEnquiryDispatches.get(key);
+  if (prev && now - prev < windowMs) {
+    return true;
+  }
+  recentEnquiryDispatches.set(key, now);
+  // Periodic cleanup
+  if (recentEnquiryDispatches.size > 200) {
+    for (const [k, timestamp] of recentEnquiryDispatches.entries()) {
+      if (now - timestamp > 120000) recentEnquiryDispatches.delete(k);
+    }
+  }
+  return false;
+}
+
 let cachedTransporter: any = null;
 let cachedConfigKey = "";
 
@@ -113,9 +132,9 @@ export async function createTransporter(customConfig?: Partial<SmtpConfig>) {
     tls: {
       rejectUnauthorized: false, // Prevents self-signed or hosting proxy certificate rejections
     },
-    connectionTimeout: 15000,
-    greetingTimeout: 15000,
-    socketTimeout: 20000,
+    connectionTimeout: 20000,
+    greetingTimeout: 20000,
+    socketTimeout: 30000,
   });
 
   if (!customConfig) {
@@ -149,15 +168,29 @@ export async function sendEnquiryNotification(
       };
     }
 
+    // Deduplicate rapid dispatches (within 60s)
+    const dedupeKey = `${(inquiry.email || "").toLowerCase().trim()}|${(inquiry.service_or_product || "").trim()}|${(inquiry.phone || "").trim()}`;
+    if (dedupeKey.length > 5 && isDuplicateDispatch(dedupeKey)) {
+      console.warn(`[Mailer] Suppressed duplicate email dispatch for key: ${dedupeKey}`);
+      return {
+        success: true,
+        messageId: "duplicate-suppressed",
+        recipient: config.to,
+        mode: config.mode,
+      };
+    }
+
     const recipient = config.to;
     const dateStr = inquiry.created_at
       ? new Date(inquiry.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
       : new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 
     const isTestMode = config.mode === "testing";
-    const subjectPrefix = isTestMode ? "[TEST ENQUIRY]" : "[New Customer Enquiry]";
-    const industryTag = inquiry.industry ? `[${inquiry.industry}] ` : "";
-    const subject = `${subjectPrefix} ${industryTag}${inquiry.service_or_product || "General Requirement"} — ${inquiry.name}`;
+    const testPrefix = isTestMode ? "[TEST] " : "";
+    const industryPart = inquiry.industry ? `${inquiry.industry} — ` : "";
+    const productPart = inquiry.service_or_product || "General Requirement";
+    // Clean, natural subject line without multiple bracket spamming
+    const subject = `${testPrefix}New Website Enquiry: ${inquiry.name} (${industryPart}${productPart})`;
 
     // Plain text alternative for high deliverability
     const plainText = `==================================================
@@ -183,7 +216,7 @@ CUSTOMER MESSAGE:
 ${inquiry.message || "No additional message provided."}
 
 ==================================================
-This enquiry was submitted on Shylendra Electronics (https://shylendraelectronics.in).
+This verified enquiry was submitted on Shylendra Electronics (https://shylendraelectronics.in).
 Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
 
     // Polished HTML with responsive table styling
@@ -205,7 +238,7 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
                 SHYLENDRA ELECTRONICS
               </h1>
               <p style="color: #94a3b8; margin: 6px 0 0; font-size: 13px;">
-                New Website Customer Enquiry
+                Website Customer Enquiry Notification
               </p>
             </td>
             ${
@@ -339,7 +372,7 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
     <!-- Footer -->
     <tr>
       <td style="background-color: #f8fafc; padding: 18px 32px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #94a3b8;">
-        This automated notification was sent to <strong style="color: #64748b;">${escapeHtml(recipient)}</strong> (${config.mode} mode).<br/>
+        This automated customer enquiry was received via <strong style="color: #64748b;">https://shylendraelectronics.in</strong>.<br/>
         Shylendra Electronics &bull; Authorized Test & Measurement Instruments &bull; Bangalore, India
       </td>
     </tr>
@@ -347,17 +380,23 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
 </body>
 </html>`;
 
+    // Transparent sender display name to avoid spoofing flags in Zoho Mail
+    const fromAddress = `"Website Enquiry Portal" <${config.from}>`;
+    const messageId = `<enq-${inquiry.id || Date.now()}-${Math.random().toString(36).substring(2, 8)}@roiclients.co.in>`;
+
     const info = await transporter.sendMail({
-      from: `"Shylendra Electronics (Website Enquiry)" <${config.from}>`,
+      from: fromAddress,
       to: recipient,
       replyTo: inquiry.email ? `"${inquiry.name}" <${inquiry.email}>` : config.from,
       subject: subject,
       text: plainText,
       html: htmlBody,
+      messageId: messageId,
       headers: {
-        "X-Mailer": "Shylendra-Enterprise-Mailer",
-        "X-Priority": "2",
-        "X-Entity-Ref-ID": `inq-${inquiry.id || Date.now()}`,
+        "Auto-Submitted": "auto-generated",
+        "X-Auto-Response-Suppress": "All",
+        "Precedence": "bulk",
+        "Feedback-ID": `inquiry:${inquiry.id || Date.now()}:shylendra:transactional`,
       },
     });
 
@@ -369,44 +408,7 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
       mode: config.mode,
     };
   } catch (err: any) {
-    console.error("[Mailer] Primary SMTP attempt failed:", err.message);
-    try {
-      const fbConfig = await getSmtpConfig().catch(() => null);
-      if (fbConfig && fbConfig.user && fbConfig.pass) {
-        const fallbackPort = fbConfig.port === 465 ? 587 : 465;
-        const fallbackSecure = fallbackPort === 465;
-        console.log(`[Mailer] Retrying enquiry delivery on fallback port ${fallbackPort} (secure=${fallbackSecure})...`);
-        const { transporter: fbTransporter } = await createTransporter({
-          port: fallbackPort,
-          secure: fallbackSecure,
-        });
-        const fbRecipient = fbConfig.to || "info@shylendraelectronics.in";
-
-        const fbIndustryTag = inquiry.industry ? `[${inquiry.industry}] ` : "";
-        const fbInfo = await fbTransporter.sendMail({
-          from: `"Shylendra Electronics (Website Enquiry)" <${fbConfig.from}>`,
-          to: fbRecipient,
-          replyTo: inquiry.email ? `"${inquiry.name}" <${inquiry.email}>` : fbConfig.from,
-          subject: `[Customer Enquiry] ${fbIndustryTag}${inquiry.service_or_product || "General Requirement"} — ${inquiry.name}`,
-          text: `Enquiry from: ${inquiry.name}\nEmail: ${inquiry.email || "N/A"}\nPhone: ${inquiry.phone || "N/A"}\nCompany: ${inquiry.company || "N/A"}\nIndustry/Sector: ${inquiry.industry || "General"}\nProduct/Service: ${inquiry.service_or_product || "General"}\nMessage: ${inquiry.message || "N/A"}`,
-          html: `<p><strong>Enquiry from:</strong> ${inquiry.name} (${inquiry.email || ""})</p><p><strong>Phone:</strong> ${inquiry.phone || ""}</p>${inquiry.industry ? `<p><strong>Industry / Sector:</strong> ${escapeHtml(inquiry.industry)}</p>` : ""}<p><strong>Product/Service:</strong> ${inquiry.service_or_product || ""}</p><p><strong>Message:</strong><br>${inquiry.message || ""}</p>`,
-          headers: {
-            "X-Mailer": "Shylendra-Enterprise-Mailer",
-            "X-Priority": "2",
-          },
-        });
-        console.log(`[Mailer] Fallback enquiry email dispatched successfully to ${fbRecipient}. MessageId: ${fbInfo.messageId}`);
-        return {
-          success: true,
-          messageId: fbInfo.messageId,
-          recipient: fbRecipient,
-          mode: fbConfig.mode,
-        };
-      }
-    } catch (fbErr: any) {
-      console.error("[Mailer] Fallback SMTP retry also failed:", fbErr.message);
-    }
-
+    console.error("[Mailer] SMTP delivery failed:", err.message);
     return {
       success: false,
       error: err.message,

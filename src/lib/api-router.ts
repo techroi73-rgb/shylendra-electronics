@@ -4,6 +4,24 @@ import bcrypt from "bcryptjs";
 import { fallbackProducts, fallbackBrands } from "./static-fallback";
 import { sendEnquiryNotification, sendTestEmail, getSmtpConfig, verifySmtpConnection } from "./mailer";
 
+// In-memory deduplication cache for contact inquiries across all pages
+const recentInquiryMap = new Map<string, number>();
+
+function isRecentDuplicateInquiry(key: string, windowMs = 60000): boolean {
+  const now = Date.now();
+  const prev = recentInquiryMap.get(key);
+  if (prev && now - prev < windowMs) {
+    return true;
+  }
+  recentInquiryMap.set(key, now);
+  if (recentInquiryMap.size > 200) {
+    for (const [k, timestamp] of recentInquiryMap.entries()) {
+      if (now - timestamp > 120000) recentInquiryMap.delete(k);
+    }
+  }
+  return false;
+}
+
 export async function handleApiRequest(request: Request): Promise<Response | null> {
   const url = new URL(request.url);
   const pathname = url.pathname;
@@ -729,6 +747,51 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
           { status: 400, headers: { "Content-Type": "application/json" } }
         );
       }
+
+      // 2.5 Duplicate submission protection (60-second window across all website forms)
+      const dedupeKey = `${email.toLowerCase()}|${service_or_product.toLowerCase()}|${phone}`;
+      if (isRecentDuplicateInquiry(dedupeKey)) {
+        console.log(`[API Contact] Duplicate submission suppressed (in-memory) for ${email}`);
+        return new Response(
+          JSON.stringify({
+            success: true,
+            emailSent: true,
+            duplicate: true,
+            message: "Thank you! Your enquiry has already been received.",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      // Check PostgreSQL for identical submission within 60 seconds
+      try {
+        const recentDb = await query(
+          `SELECT id, name, created_at FROM contact_inquiries 
+           WHERE LOWER(email) = LOWER($1) 
+             AND (service_or_product = $2 OR (phone = $3 AND phone <> ''))
+             AND created_at > (NOW() - INTERVAL '60 seconds')
+           LIMIT 1`,
+          [email, service_or_product, phone]
+        );
+        if (recentDb.rows && recentDb.rows.length > 0) {
+          console.log(`[API Contact] Duplicate submission suppressed (database) for ${email}`);
+          return new Response(
+            JSON.stringify({
+              success: true,
+              emailSent: true,
+              duplicate: true,
+              message: "Thank you! Your enquiry has already been received.",
+              inquiry: {
+                id: recentDb.rows[0].id,
+                name,
+                email,
+                service_or_product,
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+      } catch (_dedupeDbErr) {}
 
       // 3. Prepare inquiry record
       const fullMessage = [

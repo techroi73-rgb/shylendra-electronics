@@ -468,6 +468,7 @@ function EnquiryModal({
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form).entries()) as Record<string, any>;

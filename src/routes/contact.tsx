@@ -315,6 +315,7 @@ function ContactForm() {
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     const formElement = e.currentTarget;
     const form = new FormData(formElement);
