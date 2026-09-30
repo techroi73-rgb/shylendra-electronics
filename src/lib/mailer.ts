@@ -380,9 +380,9 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
 </body>
 </html>`;
 
-    // Transparent sender display name to avoid spoofing flags in Zoho Mail
-    const fromAddress = `"Website Enquiry Portal" <${config.from}>`;
-    const messageId = `<enq-${inquiry.id || Date.now()}-${Math.random().toString(36).substring(2, 8)}@roiclients.co.in>`;
+    // Use clean display name — most mail clients show only the name, not the underlying address
+    const fromAddress = `"Shylendra Electronics Enquiries" <${config.from}>`;
+    const messageId = `<enq-${inquiry.id || Date.now()}-${Math.random().toString(36).substring(2, 8)}@shylendraelectronics.in>`;
 
     const info = await transporter.sendMail({
       from: fromAddress,
