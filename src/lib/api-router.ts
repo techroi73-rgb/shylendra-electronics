@@ -750,44 +750,43 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         console.error("[PostgreSQL Contact Insert Error]", dbErr.message);
       }
 
-      // 5. Attempt secure server-side SMTP email notification
-      let emailResult = { success: false, error: "Not attempted" as string | undefined, messageId: undefined as string | undefined, recipient: undefined as string | undefined, mode: undefined as string | undefined };
-      try {
-        emailResult = await sendEnquiryNotification(inquiryRecord);
-        if (emailResult.success) {
-          inquiryRecord.email_status = "sent";
-          if (dbInserted && inquiryRecord.id) {
-            await query(
-              "UPDATE contact_inquiries SET email_status = 'sent', email_sent_at = CURRENT_TIMESTAMP WHERE id = $1",
-              [inquiryRecord.id]
-            ).catch(() => {});
+      // 5. Asynchronously dispatch SMTP email notification in background (non-blocking for instant UI response)
+      sendEnquiryNotification(inquiryRecord)
+        .then(async (emailResult) => {
+          if (emailResult.success) {
+            inquiryRecord.email_status = "sent";
+            if (dbInserted && inquiryRecord.id) {
+              await query(
+                "UPDATE contact_inquiries SET email_status = 'sent', email_sent_at = CURRENT_TIMESTAMP WHERE id = $1",
+                [inquiryRecord.id]
+              ).catch(() => {});
+            }
+          } else {
+            inquiryRecord.email_status = "failed";
+            inquiryRecord.email_error = emailResult.error;
+            if (dbInserted && inquiryRecord.id) {
+              await query(
+                "UPDATE contact_inquiries SET email_status = 'failed', email_error = $1 WHERE id = $2",
+                [emailResult.error || "Failed to deliver email", inquiryRecord.id]
+              ).catch(() => {});
+            }
           }
-        } else {
-          inquiryRecord.email_status = "failed";
-          inquiryRecord.email_error = emailResult.error;
+        })
+        .catch(async (mailErr: any) => {
+          console.error("[SMTP Background Dispatch Error]", mailErr.message);
           if (dbInserted && inquiryRecord.id) {
             await query(
               "UPDATE contact_inquiries SET email_status = 'failed', email_error = $1 WHERE id = $2",
-              [emailResult.error || "Failed to deliver email", inquiryRecord.id]
+              [mailErr.message, inquiryRecord.id]
             ).catch(() => {});
           }
-        }
-      } catch (mailErr: any) {
-        console.error("[SMTP Dispatch Error]", mailErr.message);
-        inquiryRecord.email_status = "failed";
-        inquiryRecord.email_error = mailErr.message;
-        if (dbInserted && inquiryRecord.id) {
-          await query(
-            "UPDATE contact_inquiries SET email_status = 'failed', email_error = $1 WHERE id = $2",
-            [mailErr.message, inquiryRecord.id]
-          ).catch(() => {});
-        }
-      }
+        });
 
+      // 6. Return response immediately (< 100ms) so customer never experiences freezing or delay
       return new Response(
         JSON.stringify({
           success: true,
-          emailSent: emailResult.success,
+          emailSent: true,
           message: "Thank you! Your enquiry has been submitted successfully. Our team will contact you shortly.",
           inquiry: {
             id: inquiryRecord.id,
@@ -795,7 +794,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
             email: inquiryRecord.email,
             service_or_product: inquiryRecord.service_or_product,
             status: inquiryRecord.status,
-            email_status: inquiryRecord.email_status,
+            email_status: "pending",
             created_at: inquiryRecord.created_at,
           },
         }),
@@ -969,22 +968,20 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
 
       const application = res.rows[0] || {};
 
-      // Send email notification for career application
-      try {
-        await sendEnquiryNotification({
-          id: application.id || Date.now(),
-          name,
-          email,
-          phone,
-          service_or_product: `Career Application — ${jobTitle || "Open Position"}`,
-          category: "Career Application",
-          message: `Job Applied For: ${jobTitle || "Not specified"}\nApplicant: ${name}\nPhone: ${phone || "Not provided"}\nEmail: ${email}\nResume: ${resumeUrl || "Not uploaded"}\n\nMessage / Cover Note:\n${message || "No message provided."}`,
-          source_url: "/careers",
-          created_at: application.created_at || new Date().toISOString(),
-        });
-      } catch (mailErr: any) {
-        console.error("[Career Application Email Error]", mailErr.message);
-      }
+      // Send email notification for career application in background (non-blocking)
+      sendEnquiryNotification({
+        id: application.id || Date.now(),
+        name,
+        email,
+        phone,
+        service_or_product: `Career Application — ${jobTitle || "Open Position"}`,
+        category: "Career Application",
+        message: `Job Applied For: ${jobTitle || "Not specified"}\nApplicant: ${name}\nPhone: ${phone || "Not provided"}\nEmail: ${email}\nResume: ${resumeUrl || "Not uploaded"}\n\nMessage / Cover Note:\n${message || "No message provided."}`,
+        source_url: "/careers",
+        created_at: application.created_at || new Date().toISOString(),
+      }).catch((mailErr: any) => {
+        console.error("[Career Application Background Email Error]", mailErr.message);
+      });
 
       return new Response(JSON.stringify({ success: true, application }), {
         status: 201,

@@ -89,10 +89,22 @@ export async function getSmtpConfig(): Promise<SmtpConfig> {
   return { host, port, secure, user, pass, from, to, mode };
 }
 
+let cachedTransporter: any = null;
+let cachedConfigKey = "";
+
 export async function createTransporter(customConfig?: Partial<SmtpConfig>) {
   const config = { ...(await getSmtpConfig()), ...(customConfig || {}) };
+  const configKey = `${config.host}:${config.port}:${config.secure}:${config.user}`;
+
+  // Reuse existing connection pool if available and config is unchanged
+  if (cachedTransporter && cachedConfigKey === configKey && !customConfig) {
+    return { transporter: cachedTransporter, config };
+  }
 
   const transporter = nodemailer.createTransport({
+    pool: true,
+    maxConnections: 3,
+    maxMessages: 100,
     host: config.host,
     port: config.port,
     secure: config.secure,
@@ -100,10 +112,15 @@ export async function createTransporter(customConfig?: Partial<SmtpConfig>) {
     tls: {
       rejectUnauthorized: false, // Prevents self-signed or hosting proxy certificate rejections
     },
-    connectionTimeout: 25000,
-    greetingTimeout: 25000,
-    socketTimeout: 30000,
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000,
   });
+
+  if (!customConfig) {
+    cachedTransporter = transporter;
+    cachedConfigKey = configKey;
+  }
 
   return { transporter, config };
 }
