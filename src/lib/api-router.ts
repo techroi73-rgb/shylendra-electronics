@@ -949,15 +949,49 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         email = (formData.get("email") as string) || "";
         phone = (formData.get("phone") as string) || "";
         message = (formData.get("message") as string) || "";
-        const file = formData.get("resume") as File | null;
+        file = formData.get("resume") as File | null;
+      }
 
-        if (file) {
-          const arrayBuffer = await file.arrayBuffer();
-          const buffer = Buffer.from(arrayBuffer);
-          const saved = await saveStorageFile("resumes", file.name, file.type || "application/pdf", buffer);
-          resumeFileId = saved.id;
-          resumeUrl = saved.url;
+      // Check for existing application from this candidate (email or phone) - Only 1 application allowed
+      const cleanEmail = (email || "").trim().toLowerCase();
+      const rawPhone = (phone || "").trim();
+      const phoneDigits = rawPhone.replace(/\D/g, "").slice(-10);
+
+      if (cleanEmail || phoneDigits) {
+        try {
+          const existing = await query(
+            `SELECT id, applicant_name, job_title, created_at FROM job_applications 
+             WHERE (LOWER(TRIM(email)) = $1 AND $1 != '')
+                OR ($2 != '' AND RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $2)
+             ORDER BY created_at DESC LIMIT 1`,
+            [cleanEmail, phoneDigits]
+          );
+
+          if (existing.rows && existing.rows.length > 0) {
+            const prev = existing.rows[0];
+            return new Response(
+              JSON.stringify({
+                error: "You have already submitted an application. Only one application per candidate is permitted.",
+                alreadyApplied: true,
+                previousApplication: {
+                  jobTitle: prev.job_title,
+                  submittedAt: prev.created_at,
+                },
+              }),
+              { status: 409, headers: { "Content-Type": "application/json" } }
+            );
+          }
+        } catch (dbCheckErr: any) {
+          console.warn("[Career Application Check Error]", dbCheckErr.message);
         }
+      }
+
+      if (file) {
+        const arrayBuffer = await file.arrayBuffer();
+        const buffer = Buffer.from(arrayBuffer);
+        const saved = await saveStorageFile("resumes", file.name, file.type || "application/pdf", buffer);
+        resumeFileId = saved.id;
+        resumeUrl = saved.url;
       }
 
       const res = await query(

@@ -1,6 +1,7 @@
 import { createFileRoute } from"@tanstack/react-router";
 import { useEffect, useRef, useState } from"react";
 import {
+ AlertCircle,
  ArrowRight,
  Award,
  Briefcase,
@@ -447,7 +448,18 @@ function ApplicationForm({
  const [errors, setErrors] = useState<Errors>({});
  const [submitting, setSubmitting] = useState(false);
  const [success, setSuccess] = useState(false);
+ const [duplicateError, setDuplicateError] = useState<string | null>(null);
+ const [hasAlreadyApplied, setHasAlreadyApplied] = useState(false);
  const fileInputRef = useRef<HTMLInputElement>(null);
+
+ useEffect(() => {
+  try {
+   const stored = localStorage.getItem("shylendra_career_applied");
+   if (stored) {
+    setHasAlreadyApplied(true);
+   }
+  } catch {}
+ }, []);
 
  useEffect(() => {
  if (selectedJobId) {
@@ -535,13 +547,33 @@ function ApplicationForm({
  }
 
  const res = await fetch("/api/careers/apply", {
- method: "POST",
- body: fd,
+  method: "POST",
+  body: fd,
  });
 
- if (!res.ok) {
- throw new Error("Application submission failed");
+ const data = await res.json().catch(() => ({}));
+
+ if (res.status === 409 || data.alreadyApplied) {
+  const errorMsg = data.error || "An application has already been submitted with this email address or phone number. Only 1 application is permitted per candidate.";
+  setDuplicateError(errorMsg);
+  setErrors((p) => ({ ...p, email: errorMsg }));
+  resetCaptcha();
+  return;
  }
+
+ if (!res.ok) {
+  throw new Error(data.error || "Application submission failed");
+ }
+
+ try {
+  localStorage.setItem("shylendra_career_applied", JSON.stringify({
+   email: email.trim().toLowerCase(),
+   phone: mobile.trim(),
+   jobTitle: position,
+   submittedAt: new Date().toISOString()
+  }));
+  setHasAlreadyApplied(true);
+ } catch {}
 
  setSuccess(true);
  setPosition("");
@@ -562,6 +594,15 @@ function ApplicationForm({
 
  return (
  <div className="rounded-[20px] border border-[#DFE6EF] bg-white p-6 shadow-[0_20px_50px_-25px_rgba(6,38,83,0.35)] md:p-10">
+ {duplicateError && (
+  <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+   <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+   <div>
+    <p className="font-bold text-sm">Application Limit Notice</p>
+    <p className="mt-1 text-xs text-amber-800 leading-relaxed">{duplicateError}</p>
+   </div>
+  </div>
+ )}
  {success ? (
  <div role="status" aria-live="polite" className="py-6 text-center">
  <div className="mx-auto mb-4 inline-flex rounded-full bg-emerald-50 p-4 text-emerald-600">
@@ -571,19 +612,31 @@ function ApplicationForm({
  Application submitted successfully!
  </h3>
  <p className="mx-auto mt-3 max-w-md text-[15px] text-[#526074]">
- Thank you for your interest in Shylendra Electronics. Our team will review
- your application and contact you if your profile matches the position.
+ Thank you for your interest in Shylendra Electronics. Your application has been recorded.
+ Please note that each candidate is permitted to submit only one application.
+ Our team will review your profile and contact shortlisted candidates.
  </p>
- <button
- type="button"
- onClick={() => setSuccess(false)}
- className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#062653] px-6 py-3 text-sm font-semibold text-white hover:bg-[#041B3D]"
- >
- Submit another application
- </button>
+ <div className="mt-6 flex flex-wrap justify-center gap-3">
+  <a
+   href="/"
+   className="inline-flex items-center gap-2 rounded-full bg-[#062653] px-6 py-3 text-sm font-semibold text-white hover:bg-[#041B3D]"
+  >
+   Return to Home
+  </a>
+  <a
+   href="/products"
+   className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+  >
+   Explore Products
+  </a>
+ </div>
  </div>
  ) : (
  <form onSubmit={onSubmit} noValidate className="space-y-5">
+  <div className="rounded-lg bg-blue-50/80 border border-blue-200/80 px-4 py-2.5 text-xs text-blue-900 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+   <span><strong>Application Policy:</strong> Only <strong>1 application</strong> is permitted per candidate.</span>
+   <span className="text-[11px] text-blue-700 font-semibold uppercase tracking-wider">Single Entry Limit</span>
+  </div>
  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
  <div>
  <Label htmlFor="position">Position Applied</Label>
