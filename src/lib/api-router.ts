@@ -1052,36 +1052,62 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         );
       }
 
-      // ─── Duplicate check: BOTH email AND phone must match to block ───
-      // Rule: same email + same phone → already applied (block)
-      //       different email OR different phone → new candidate (allow)
+      // ─── Duplicate check: block if email OR phone already used ───
+      // Rule: same email (any phone)  → already applied (block)
+      //       same phone (any email)  → already applied (block)
+      //       both different          → new candidate (allow)
       const cleanEmail = (email || "").trim().toLowerCase();
       const rawPhone = (phone || "").trim();
       const phoneDigits = rawPhone.replace(/\D/g, "").slice(-10);
 
-      if (cleanEmail && phoneDigits) {
+      if (cleanEmail || phoneDigits) {
         try {
-          const existing = await query(
-            `SELECT id, applicant_name, job_title, created_at FROM job_applications 
-             WHERE LOWER(TRIM(email)) = $1
-               AND RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $2
-             ORDER BY created_at DESC LIMIT 1`,
-            [cleanEmail, phoneDigits]
-          );
-
-          if (existing.rows && existing.rows.length > 0) {
-            const prev = existing.rows[0];
-            return new Response(
-              JSON.stringify({
-                error: "An application has already been submitted with this exact email address and phone number. Only one application per candidate is permitted.",
-                alreadyApplied: true,
-                previousApplication: {
-                  jobTitle: prev.job_title,
-                  submittedAt: prev.created_at,
-                },
-              }),
-              { status: 409, headers: { "Content-Type": "application/json" } }
+          // Check email duplicate
+          if (cleanEmail) {
+            const emailCheck = await query(
+              `SELECT id, applicant_name, job_title, created_at FROM job_applications
+               WHERE LOWER(TRIM(email)) = $1
+               ORDER BY created_at DESC LIMIT 1`,
+              [cleanEmail]
             );
+            if (emailCheck.rows && emailCheck.rows.length > 0) {
+              const prev = emailCheck.rows[0];
+              return new Response(
+                JSON.stringify({
+                  error: "This email address has already been used to submit an application. Only one application per candidate is allowed.",
+                  alreadyApplied: true,
+                  previousApplication: {
+                    jobTitle: prev.job_title,
+                    submittedAt: prev.created_at,
+                  },
+                }),
+                { status: 409, headers: { "Content-Type": "application/json" } }
+              );
+            }
+          }
+
+          // Check phone duplicate
+          if (phoneDigits) {
+            const phoneCheck = await query(
+              `SELECT id, applicant_name, job_title, created_at FROM job_applications
+               WHERE RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $1
+               ORDER BY created_at DESC LIMIT 1`,
+              [phoneDigits]
+            );
+            if (phoneCheck.rows && phoneCheck.rows.length > 0) {
+              const prev = phoneCheck.rows[0];
+              return new Response(
+                JSON.stringify({
+                  error: "This phone number has already been used to submit an application. Only one application per candidate is allowed.",
+                  alreadyApplied: true,
+                  previousApplication: {
+                    jobTitle: prev.job_title,
+                    submittedAt: prev.created_at,
+                  },
+                }),
+                { status: 409, headers: { "Content-Type": "application/json" } }
+              );
+            }
           }
         } catch (dbCheckErr: any) {
           console.warn("[Career Application Duplicate Check Error]", dbCheckErr.message);
