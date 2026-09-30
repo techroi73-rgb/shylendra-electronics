@@ -19,6 +19,7 @@ export interface EnquiryNotificationPayload {
   phone?: string;
   company?: string;
   city?: string;
+  industry?: string;
   service_or_product?: string;
   category?: string;
   sku?: string;
@@ -155,7 +156,8 @@ export async function sendEnquiryNotification(
 
     const isTestMode = config.mode === "testing";
     const subjectPrefix = isTestMode ? "[TEST ENQUIRY]" : "[New Customer Enquiry]";
-    const subject = `${subjectPrefix} ${inquiry.service_or_product || "General Requirement"} — ${inquiry.name}`;
+    const industryTag = inquiry.industry ? `[${inquiry.industry}] ` : "";
+    const subject = `${subjectPrefix} ${industryTag}${inquiry.service_or_product || "General Requirement"} — ${inquiry.name}`;
 
     // Plain text alternative for high deliverability
     const plainText = `==================================================
@@ -164,7 +166,7 @@ SHYLENDRA ELECTRONICS — ${isTestMode ? "TEST ENQUIRY NOTIFICATION" : "CUSTOMER
 Mode: ${config.mode.toUpperCase()}
 Recipient: ${recipient}
 Date & Time: ${dateStr} IST
-${inquiry.source_url ? `Source Page: ${inquiry.source_url}\n` : ""}
+${inquiry.source_url ? `Source Page: ${inquiry.source_url}\n` : ""}${inquiry.industry ? `Industry / Sector: ${inquiry.industry}\n` : ""}
 CUSTOMER DETAILS:
 --------------------------------------------------
 Name: ${inquiry.name}
@@ -174,7 +176,7 @@ Company: ${inquiry.company || "Not provided"}
 ${inquiry.city ? `City: ${inquiry.city}\n` : ""}
 REQUIREMENT / PRODUCT:
 --------------------------------------------------
-Requirement: ${inquiry.service_or_product || "General Requirement"}
+${inquiry.industry ? `Industry Sector: ${inquiry.industry}\n` : ""}Requirement: ${inquiry.service_or_product || "General Requirement"}
 ${inquiry.category ? `Category: ${inquiry.category}\n` : ""}${inquiry.sku ? `SKU / Model: ${inquiry.sku}\n` : ""}${inquiry.quantity ? `Quantity: ${inquiry.quantity}\n` : ""}
 CUSTOMER MESSAGE:
 --------------------------------------------------
@@ -223,7 +225,16 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
     <!-- Body Content -->
     <tr>
       <td style="padding: 28px 32px;">
-        <div style="background-color: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px;">
+        <div style="background-color: #eff6ff; border-left: 4px solid #2563eb; padding: 14px 18px; border-radius: 6px; margin-bottom: 24px;">
+          ${
+            inquiry.industry
+              ? `<div style="margin-bottom: 8px;">
+                  <span style="background-color: #061A30; color: #ffffff; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px; display: inline-block;">
+                    Industry Sector: ${escapeHtml(inquiry.industry)}
+                  </span>
+                </div>`
+              : ""
+          }
           <p style="margin: 0; font-size: 14px; font-weight: 600; color: #1e40af;">
             Requirement: ${escapeHtml(inquiry.service_or_product || "General Requirement")}
           </p>
@@ -262,6 +273,18 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
               ${escapeHtml(inquiry.company || "Not provided")}
             </td>
           </tr>
+          ${
+            inquiry.industry
+              ? `<tr>
+                  <td style="padding: 8px 0; font-size: 13px; font-weight: 600; color: #64748b; border-top: 1px solid #f1f5f9;">Industry / Sector:</td>
+                  <td style="padding: 8px 0; font-size: 14px; font-weight: 700; color: #061A30; border-top: 1px solid #f1f5f9;">
+                    <span style="background-color: #f1f5f9; color: #0f172a; padding: 3px 8px; border-radius: 4px; border: 1px solid #e2e8f0; display: inline-block;">
+                      ${escapeHtml(inquiry.industry)}
+                    </span>
+                  </td>
+                </tr>`
+              : ""
+          }
           ${
             inquiry.city
               ? `<tr>
@@ -359,13 +382,14 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
         });
         const fbRecipient = fbConfig.to || "info@shylendraelectronics.in";
 
+        const fbIndustryTag = inquiry.industry ? `[${inquiry.industry}] ` : "";
         const fbInfo = await fbTransporter.sendMail({
           from: `"Shylendra Electronics (Website Enquiry)" <${fbConfig.from}>`,
           to: fbRecipient,
           replyTo: inquiry.email ? `"${inquiry.name}" <${inquiry.email}>` : fbConfig.from,
-          subject: `[Customer Enquiry] ${inquiry.service_or_product || "General Requirement"} — ${inquiry.name}`,
-          text: `Enquiry from: ${inquiry.name}\nEmail: ${inquiry.email || "N/A"}\nPhone: ${inquiry.phone || "N/A"}\nCompany: ${inquiry.company || "N/A"}\nProduct/Service: ${inquiry.service_or_product || "General"}\nMessage: ${inquiry.message || "N/A"}`,
-          html: `<p><strong>Enquiry from:</strong> ${inquiry.name} (${inquiry.email || ""})</p><p><strong>Phone:</strong> ${inquiry.phone || ""}</p><p><strong>Product/Service:</strong> ${inquiry.service_or_product || ""}</p><p><strong>Message:</strong><br>${inquiry.message || ""}</p>`,
+          subject: `[Customer Enquiry] ${fbIndustryTag}${inquiry.service_or_product || "General Requirement"} — ${inquiry.name}`,
+          text: `Enquiry from: ${inquiry.name}\nEmail: ${inquiry.email || "N/A"}\nPhone: ${inquiry.phone || "N/A"}\nCompany: ${inquiry.company || "N/A"}\nIndustry/Sector: ${inquiry.industry || "General"}\nProduct/Service: ${inquiry.service_or_product || "General"}\nMessage: ${inquiry.message || "N/A"}`,
+          html: `<p><strong>Enquiry from:</strong> ${inquiry.name} (${inquiry.email || ""})</p><p><strong>Phone:</strong> ${inquiry.phone || ""}</p>${inquiry.industry ? `<p><strong>Industry / Sector:</strong> ${escapeHtml(inquiry.industry)}</p>` : ""}<p><strong>Product/Service:</strong> ${inquiry.service_or_product || ""}</p><p><strong>Message:</strong><br>${inquiry.message || ""}</p>`,
           headers: {
             "X-Mailer": "Shylendra-Enterprise-Mailer",
             "X-Priority": "2",

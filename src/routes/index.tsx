@@ -1542,15 +1542,16 @@ function CtaBanner() {
 /* ------------------------------ enquiry form ------------------------------ */
 
 const INDUSTRIES_OPTIONS = [
-"Power Sector",
-"Railways & Metro",
-"Laboratory",
-"Petroleum & Refinery",
-"Plant Maintenance",
-"Manufacturing",
-"Substations",
-"Safety & Audits",
-"Other",
+  "Power Sector",
+  "Railways & Metro",
+  "Laboratory",
+  "Petroleum & Refinery",
+  "Plant Maintenance",
+  "Manufacturing",
+  "Substations",
+  "Safety & Audits",
+  "Special Solutions",
+  "Other",
 ];
 
 const REQUIREMENT_OPTIONS = [
@@ -1587,6 +1588,8 @@ function EnquiryForm() {
       company: data.company || "",
       email: data.email.trim(),
       phone: data.phone || "",
+      industry: data.industry || "",
+      requirementType: data.requirement || "",
       service_or_product: `${data.industry || "General Industry"} — ${data.requirement || "Enquiry"}`,
       message: data.message.trim(),
       source_url: typeof window !== "undefined" ? window.location.href : "/",

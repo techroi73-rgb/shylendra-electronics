@@ -80,14 +80,16 @@ const REQUIREMENT_TYPES = [
 ];
 
 const INDUSTRIES = [
-"Power Sector",
-"Railways & Metro",
-"Laboratory",
-"Petroleum & Refinery",
-"Plant Maintenance",
-"Manufacturing",
-"Substations",
-"Other",
+  "Power Sector",
+  "Railways & Metro",
+  "Laboratory",
+  "Petroleum & Refinery",
+  "Plant Maintenance",
+  "Manufacturing",
+  "Substations",
+  "Safety & Audits",
+  "Special Solutions",
+  "Other",
 ];
 
 const FAQS = [

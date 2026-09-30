@@ -671,6 +671,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       const phone = String(body.phone || body.mobile || body.contact || "").trim();
       const company = String(body.company || body.organization || "").trim();
       const city = String(body.city || "").trim();
+      const industry = String(body.industry || body.sector || body.industryType || "").trim();
       const service_or_product = String(
         body.service_or_product || body.brand || body.productName || body.sector || body.requirement || "Product & Technical Enquiry"
       ).trim();
@@ -680,6 +681,31 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       const quantity = String(body.quantity || "").trim();
       const message = String(body.message || body.requirement || body.details || "").trim();
       const source_url = String(body.source_url || body.sourceUrl || body.page || "").trim();
+
+      // Auto-resolve industry/sector if not explicitly set from dropdown
+      let resolvedIndustry = industry;
+      if (!resolvedIndustry) {
+        const textToCheck = `${service_or_product} ${category} ${source_url}`.toLowerCase();
+        if (textToCheck.includes("power") || textToCheck.includes("generating") || textToCheck.includes("transmission") || textToCheck.includes("distribution")) {
+          resolvedIndustry = "Power Sector";
+        } else if (textToCheck.includes("railway") || textToCheck.includes("metro") || textToCheck.includes("traction")) {
+          resolvedIndustry = "Railways & Metro";
+        } else if (textToCheck.includes("lab") || textToCheck.includes("calibration") || textToCheck.includes("dso")) {
+          resolvedIndustry = "Laboratory";
+        } else if (textToCheck.includes("petroleum") || textToCheck.includes("refinery") || textToCheck.includes("atex")) {
+          resolvedIndustry = "Petroleum & Refinery";
+        } else if (textToCheck.includes("plant") || textToCheck.includes("maintenance")) {
+          resolvedIndustry = "Plant Maintenance";
+        } else if (textToCheck.includes("manufacturing") || textToCheck.includes("production")) {
+          resolvedIndustry = "Manufacturing";
+        } else if (textToCheck.includes("substation") || textToCheck.includes("gis") || textToCheck.includes("switchgear")) {
+          resolvedIndustry = "Substations";
+        } else if (textToCheck.includes("safety") || textToCheck.includes("audit") || textToCheck.includes("voltage detector")) {
+          resolvedIndustry = "Safety & Audits";
+        } else if (textToCheck.includes("special")) {
+          resolvedIndustry = "Special Solutions";
+        }
+      }
 
       // 2. Backend validation — only reject truly blank name/email
       if (!name || name.length < 2) {
@@ -706,6 +732,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
 
       // 3. Prepare inquiry record
       const fullMessage = [
+        resolvedIndustry ? `Industry / Sector: ${resolvedIndustry}` : "",
         requirement_type ? `Requirement Type: ${requirement_type}` : "",
         category ? `Category: ${category}` : "",
         sku ? `SKU/Model: ${sku}` : "",
@@ -721,6 +748,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         phone,
         company,
         city,
+        industry: resolvedIndustry,
         service_or_product,
         category,
         sku,
@@ -737,9 +765,9 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       let dbInserted = false;
       try {
         const res = await query(
-          `INSERT INTO contact_inquiries (name, email, phone, company, service_or_product, message, status, email_status, source_url)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, created_at`,
-          [name, email, phone, company, service_or_product, inquiryRecord.message, "new", "pending", source_url || null]
+          `INSERT INTO contact_inquiries (name, email, phone, company, service_or_product, message, status, email_status, source_url, industry)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, created_at`,
+          [name, email, phone, company, service_or_product, inquiryRecord.message, "new", "pending", source_url || null, resolvedIndustry || null]
         );
         if (res.rows && res.rows.length > 0) {
           inquiryRecord.id = res.rows[0].id;
