@@ -1052,29 +1052,31 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         );
       }
 
-      // ─── Duplicate check: block if email OR phone already used ───
-      // Rule: same email (any phone)  → already applied (block)
-      //       same phone (any email)  → already applied (block)
-      //       both different          → new candidate (allow)
+      // ─── Duplicate check: block applying for the SAME role twice ───
+      // Rule: same email + same job title → already applied for this role (block)
+      //       same phone + same job title → already applied for this role (block)
+      //       same email/phone + DIFFERENT job title → new role, allowed ✅
       const cleanEmail = (email || "").trim().toLowerCase();
       const rawPhone = (phone || "").trim();
       const phoneDigits = rawPhone.replace(/\D/g, "").slice(-10);
+      const cleanJobTitle = (jobTitle || "").trim().toLowerCase();
 
-      if (cleanEmail || phoneDigits) {
+      if (cleanJobTitle && (cleanEmail || phoneDigits)) {
         try {
-          // Check email duplicate
+          // Check: same email + same job title
           if (cleanEmail) {
-            const emailCheck = await query(
+            const emailRoleCheck = await query(
               `SELECT id, applicant_name, job_title, created_at FROM job_applications
                WHERE LOWER(TRIM(email)) = $1
+                 AND LOWER(TRIM(job_title)) = $2
                ORDER BY created_at DESC LIMIT 1`,
-              [cleanEmail]
+              [cleanEmail, cleanJobTitle]
             );
-            if (emailCheck.rows && emailCheck.rows.length > 0) {
-              const prev = emailCheck.rows[0];
+            if (emailRoleCheck.rows && emailRoleCheck.rows.length > 0) {
+              const prev = emailRoleCheck.rows[0];
               return new Response(
                 JSON.stringify({
-                  error: "This email address has already been used to submit an application. Only one application per candidate is allowed.",
+                  error: `You have already applied for the role "${prev.job_title}". You cannot apply for the same role twice. You may apply for a different role.`,
                   alreadyApplied: true,
                   previousApplication: {
                     jobTitle: prev.job_title,
@@ -1086,19 +1088,20 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
             }
           }
 
-          // Check phone duplicate
+          // Check: same phone + same job title
           if (phoneDigits) {
-            const phoneCheck = await query(
+            const phoneRoleCheck = await query(
               `SELECT id, applicant_name, job_title, created_at FROM job_applications
                WHERE RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $1
+                 AND LOWER(TRIM(job_title)) = $2
                ORDER BY created_at DESC LIMIT 1`,
-              [phoneDigits]
+              [phoneDigits, cleanJobTitle]
             );
-            if (phoneCheck.rows && phoneCheck.rows.length > 0) {
-              const prev = phoneCheck.rows[0];
+            if (phoneRoleCheck.rows && phoneRoleCheck.rows.length > 0) {
+              const prev = phoneRoleCheck.rows[0];
               return new Response(
                 JSON.stringify({
-                  error: "This phone number has already been used to submit an application. Only one application per candidate is allowed.",
+                  error: `This phone number was already used to apply for the role "${prev.job_title}". You cannot apply for the same role twice. You may apply for a different role.`,
                   alreadyApplied: true,
                   previousApplication: {
                     jobTitle: prev.job_title,
