@@ -613,10 +613,19 @@ function ApplicationForm({
  </h3>
  <p className="mx-auto mt-3 max-w-md text-[15px] text-[#526074]">
  Thank you for your interest in Shylendra Electronics. Your application has been recorded.
- Please note that each candidate is permitted to submit only one application.
  Our team will review your profile and contact shortlisted candidates.
  </p>
  <div className="mt-6 flex flex-wrap justify-center gap-3">
+  <button
+   type="button"
+   onClick={() => {
+    setSuccess(false);
+    setDuplicateError(null);
+   }}
+   className="inline-flex items-center gap-2 rounded-full bg-[#E82027] px-6 py-3 text-sm font-semibold text-white hover:bg-[#c81a20]"
+  >
+   Apply for Another Role
+  </button>
   <a
    href="/"
    className="inline-flex items-center gap-2 rounded-full bg-[#062653] px-6 py-3 text-sm font-semibold text-white hover:bg-[#041B3D]"
@@ -634,8 +643,8 @@ function ApplicationForm({
  ) : (
  <form onSubmit={onSubmit} noValidate className="space-y-5">
   <div className="rounded-lg bg-blue-50/80 border border-blue-200/80 px-4 py-2.5 text-xs text-blue-900 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-   <span><strong>Application Policy:</strong> Only <strong>1 application</strong> is permitted per candidate.</span>
-   <span className="text-[11px] text-blue-700 font-semibold uppercase tracking-wider">Single Entry Limit</span>
+   <span><strong>Application Policy:</strong> You may apply once for each open role (no duplicate submissions for the same role).</span>
+   <span className="text-[11px] text-blue-700 font-semibold uppercase tracking-wider">1 Per Role Limit</span>
   </div>
  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
  <div>

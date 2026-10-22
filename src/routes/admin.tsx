@@ -1512,7 +1512,7 @@ function AdminPage() {
                                 <Eye className="w-3.5 h-3.5" /> View PDF
                               </a>
                               <a
-                                href={app.resume_url}
+                                href={`${app.resume_url}${app.resume_url.includes("?") ? "&" : "?"}download=1`}
                                 download
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-lg font-semibold hover:bg-emerald-100 transition-colors shadow-2xs"
                                 title="Download Resume File"

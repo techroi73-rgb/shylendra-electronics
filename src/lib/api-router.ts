@@ -114,10 +114,18 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         return new Response("File not found in PostgreSQL storage", { status: 404 });
       }
 
+      const isDownload = url.searchParams.get("download") === "1" || url.searchParams.get("download") === "true";
+      const safeName = (file.original_name || filename).replace(/["\r\n]/g, "_");
+      const contentType =
+        filename.toLowerCase().endsWith(".pdf") || safeName.toLowerCase().endsWith(".pdf")
+          ? "application/pdf"
+          : file.mime_type || "application/octet-stream";
+
       return new Response(file.data as any, {
         status: 200,
         headers: {
-          "Content-Type": file.mime_type || "application/octet-stream",
+          "Content-Type": contentType,
+          "Content-Disposition": `${isDownload ? "attachment" : "inline"}; filename="${safeName}"`,
           "Content-Length": file.size.toString(),
           "Cache-Control": "public, max-age=31536000, immutable",
         },
@@ -1119,18 +1127,33 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       }
 
       // ─── Upload CV file if provided ───
+      let fileBuffer: Buffer | null = null;
+      let originalFileName = "";
+      let fileMimeType = "application/pdf";
+
       if (file && file.size > 0) {
         try {
           const arrayBuffer = await file.arrayBuffer();
-          const buffer = Buffer.from(arrayBuffer);
-          const saved = await saveStorageFile("resumes", file.name, file.type || "application/pdf", buffer);
-          resumeFileId = saved.id;
-          resumeUrl = saved.url;
-        } catch (uploadErr: any) {
-          console.error("[Career CV Upload Error]", uploadErr.message);
-          // CV upload failed — still save application without CV link
-          resumeFileId = "";
-          resumeUrl = "";
+          fileBuffer = Buffer.from(arrayBuffer);
+          originalFileName =
+            file.name ||
+            `${(name || "Candidate").replace(/[^a-zA-Z0-9_-]/g, "_")}_Resume.pdf`;
+          fileMimeType = file.type || "application/pdf";
+        } catch (readErr: any) {
+          console.error("[Career CV Buffer Read Error]", readErr.message);
+        }
+
+        if (fileBuffer) {
+          try {
+            const saved = await saveStorageFile("resumes", originalFileName, fileMimeType, fileBuffer);
+            resumeFileId = saved.id;
+            resumeUrl = saved.url;
+          } catch (uploadErr: any) {
+            console.error("[Career CV Upload Error]", uploadErr.message);
+            // CV storage failed — still save application and attach fileBuffer directly to email
+            resumeFileId = "";
+            resumeUrl = "";
+          }
         }
       }
 
@@ -1151,6 +1174,17 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         );
       }
 
+      // Resolve full public URL for View / Download buttons in email
+      const publicBaseUrl = (process.env.PUBLIC_SITE_URL || "https://shylendraelectronics.in").replace(/\/+$/, "");
+      const fullResumeViewUrl = resumeUrl
+        ? resumeUrl.startsWith("http")
+          ? resumeUrl
+          : `${publicBaseUrl}${resumeUrl}`
+        : "";
+      const fullResumeDownloadUrl = fullResumeViewUrl
+        ? `${fullResumeViewUrl}${fullResumeViewUrl.includes("?") ? "&" : "?"}download=1`
+        : "";
+
       // Send email notification for career application in background (non-blocking)
       sendEnquiryNotification({
         id: application.id || Date.now(),
@@ -1159,9 +1193,21 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         phone,
         service_or_product: `Career Application — ${jobTitle || "Open Position"}`,
         category: "Career Application",
-        message: `Job Applied For: ${jobTitle || "Not specified"}\nApplicant: ${name}\nPhone: ${phone || "Not provided"}\nEmail: ${email}\nResume: ${resumeUrl || "Not uploaded"}\n\nMessage / Cover Note:\n${message || "No message provided."}`,
+        message: `Job Applied For: ${jobTitle || "Not specified"}\nApplicant: ${name}\nPhone: ${phone || "Not provided"}\nEmail: ${email}\nResume File: ${originalFileName || "Attached PDF"}\n\nMessage / Cover Note:\n${message || "No message provided."}`,
         source_url: "/careers",
         created_at: application.created_at || new Date().toISOString(),
+        resume_url: fullResumeViewUrl || undefined,
+        resume_download_url: fullResumeDownloadUrl || undefined,
+        resume_filename: originalFileName || undefined,
+        attachments: fileBuffer
+          ? [
+              {
+                filename: originalFileName || "Candidate_Resume.pdf",
+                content: fileBuffer,
+                contentType: fileMimeType,
+              },
+            ]
+          : undefined,
       }).catch((mailErr: any) => {
         console.error("[Career Application Background Email Error]", mailErr.message);
       });

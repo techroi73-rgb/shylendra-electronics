@@ -28,6 +28,14 @@ export interface EnquiryNotificationPayload {
   message?: string;
   source_url?: string;
   created_at?: string;
+  resume_url?: string;
+  resume_download_url?: string;
+  resume_filename?: string;
+  attachments?: Array<{
+    filename: string;
+    content: Buffer;
+    contentType?: string;
+  }>;
 }
 
 export async function getSmtpConfig(): Promise<SmtpConfig> {
@@ -214,7 +222,16 @@ ${inquiry.category ? `Category: ${inquiry.category}\n` : ""}${inquiry.sku ? `SKU
 CUSTOMER MESSAGE:
 --------------------------------------------------
 ${inquiry.message || "No additional message provided."}
-
+${
+  inquiry.resume_url || (inquiry.attachments && inquiry.attachments.length > 0)
+    ? `
+ATTACHED RESUME / CV (PDF):
+--------------------------------------------------
+File Name: ${inquiry.resume_filename || "Candidate_Resume.pdf"}
+${inquiry.resume_url ? `View PDF Online: ${inquiry.resume_url}\nDownload PDF: ${inquiry.resume_download_url || inquiry.resume_url}\n` : ""}(Note: The PDF resume is also attached directly to this email.)
+`
+    : ""
+}
 ==================================================
 This verified enquiry was submitted on Shylendra Electronics (https://shylendraelectronics.in).
 Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
@@ -360,6 +377,37 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
           </p>
         </div>
 
+        ${
+          inquiry.resume_url || (inquiry.attachments && inquiry.attachments.length > 0)
+            ? `<!-- Candidate Resume / CV Box -->
+        <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 18px; margin-top: 18px;">
+          <h4 style="margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #1e40af; font-weight: 700;">
+            Attached Candidate Resume / CV (PDF)
+          </h4>
+          <p style="margin: 0 0 14px; font-size: 13px; color: #1e3a8a; font-weight: 600;">
+            File: ${escapeHtml(inquiry.resume_filename || "Candidate_Resume.pdf")}
+          </p>
+          ${
+            inquiry.resume_url
+              ? `<div style="margin-bottom: 10px;">
+                  <a href="${escapeHtml(inquiry.resume_url)}" target="_blank" rel="noopener noreferrer"
+                     style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; text-decoration: none; margin-right: 10px; margin-bottom: 6px;">
+                    View PDF Resume
+                  </a>
+                  <a href="${escapeHtml(inquiry.resume_download_url || inquiry.resume_url)}" target="_blank" rel="noopener noreferrer"
+                     style="display: inline-block; background-color: #059669; color: #ffffff; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; text-decoration: none; margin-bottom: 6px;">
+                    Download PDF Resume
+                  </a>
+                </div>`
+              : ""
+          }
+          <p style="margin: 0; font-size: 12px; color: #475569;">
+            &check; The candidate's PDF file is also attached directly to this email for instant viewing or download.
+          </p>
+        </div>`
+            : ""
+        }
+
         <div style="margin-top: 24px; text-align: center;">
           <a href="mailto:${escapeHtml(inquiry.email)}?subject=Re: ${encodeURIComponent(inquiry.service_or_product || "Your Enquiry with Shylendra Electronics")}"
              style="display: inline-block; background-color: #E82027; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; box-shadow: 0 2px 6px rgba(232, 32, 39, 0.3);">
@@ -392,6 +440,7 @@ Reply directly to this email to contact ${inquiry.name} (${inquiry.email}).`;
       text: plainText,
       html: htmlBody,
       messageId: messageId,
+      attachments: inquiry.attachments && inquiry.attachments.length > 0 ? inquiry.attachments : undefined,
       headers: {
         "Auto-Submitted": "auto-generated",
         "X-Auto-Response-Suppress": "All",
