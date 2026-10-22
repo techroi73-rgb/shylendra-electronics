@@ -113,7 +113,7 @@ function AdminPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
-  const [activeTab, setActiveTab] = useState<"dashboard" | "products" | "brands" | "inquiries" | "careers" | "settings" | "storage">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "products" | "brands" | "inquiries" | "careers" | "settings" | "storage">("products");
 
   // Dashboard Stats & Data Lists
   const [products, setProducts] = useState<any[]>([]);
@@ -691,10 +691,7 @@ function AdminPage() {
 
           <nav className="space-y-1.5">
             {[
-              { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
               { id: "products", label: "Products Catalog", icon: Package, count: products.length },
-              { id: "brands", label: "Brands Management", icon: Award, count: brands.length },
-              { id: "inquiries", label: "Inquiries & Quotes", icon: Inbox, count: inquiries.length },
               { id: "careers", label: "Applications", icon: Briefcase, count: applications.length },
               { id: "settings", label: "Contact & Settings", icon: Settings },
             ].map((item) => {
