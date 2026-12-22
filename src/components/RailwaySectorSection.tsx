@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { AnimatedIndustryBanner } from "./AnimatedIndustryBanner";
 import { EnquiryModal } from "./EnquiryModal";
+import { fetchLiveProductsWithOverrides, getDeletedProductKeys, isProductDeleted } from "../lib/use-catalog";
 import { products as staticProducts } from "../data/products";
 
 import bannerAsset from "../assets/railway-sector-banner.jpg";
@@ -49,27 +50,31 @@ export function RailwaySectorSection() {
   });
 
   const loadLive = useCallback(() => {
-    fetch("/api/products")
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data)) setLiveProducts(data);
-      })
+    fetchLiveProductsWithOverrides()
+      .then((data) => setLiveProducts(data))
       .catch((err) => console.error(err));
   }, []);
 
   useEffect(() => {
     loadLive();
     window.addEventListener("shylendra_products_changed", loadLive);
-    return () => window.removeEventListener("shylendra_products_changed", loadLive);
+    window.addEventListener("storage", loadLive);
+    return () => {
+      window.removeEventListener("shylendra_products_changed", loadLive);
+      window.removeEventListener("storage", loadLive);
+    };
   }, [loadLive]);
 
   // Merge static baseline with live database products (updates existing in-place, appends new additions)
   const getProductsForCategory = useCallback(
     (categoryId: "metro-railways" | "railway-application") => {
+      const deletedKeys = getDeletedProductKeys();
       let baseList: Product[];
       if (categoryId === "metro-railways") {
         const allowedSlugs = new Set(["3rd-rail-voltage-detector-vde", "multisafe-voltage-detector"]);
-        baseList = staticProducts.filter((p) => allowedSlugs.has(p.slug)).map((p) => ({ ...p }));
+        baseList = staticProducts
+          .filter((p) => allowedSlugs.has(p.slug) && !isProductDeleted(p, deletedKeys))
+          .map((p) => ({ ...p }));
       } else {
         const allowedSlugs = new Set([
           "relay-testing-rdso-specification",
@@ -78,7 +83,9 @@ export function RailwaySectorSection() {
           "clamp-on-earth-tester",
           "tietzsch",
         ]);
-        baseList = staticProducts.filter((p) => allowedSlugs.has(p.slug)).map((p) => ({ ...p }));
+        baseList = staticProducts
+          .filter((p) => allowedSlugs.has(p.slug) && !isProductDeleted(p, deletedKeys))
+          .map((p) => ({ ...p }));
       }
 
       if (!liveProducts || liveProducts.length === 0) return baseList;

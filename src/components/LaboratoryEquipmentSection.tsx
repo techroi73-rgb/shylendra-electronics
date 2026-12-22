@@ -141,24 +141,34 @@ export const laboratoryEquipmentCategories: Category[] = [
 
 import { AnimatedIndustryBanner } from "./AnimatedIndustryBanner";
 import { EnquiryModal } from "./EnquiryModal";
+import { fetchLiveProductsWithOverrides, getDeletedProductKeys, isProductDeleted } from "../lib/use-catalog";
 
 export function LaboratoryEquipmentSection({ stackList = false }: { stackList?: boolean } = {}) {
   const [activeId] = useState<Category["id"]>("laboratory-equipment");
   const [liveProducts, setLiveProducts] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch("/api/products")
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data)) setLiveProducts(data);
-      })
-      .catch((err) => console.error(err));
+    const loadLive = () => {
+      fetchLiveProductsWithOverrides()
+        .then((data) => setLiveProducts(data))
+        .catch((err) => console.error(err));
+    };
+    loadLive();
+    window.addEventListener("shylendra_products_changed", loadLive);
+    window.addEventListener("storage", loadLive);
+    return () => {
+      window.removeEventListener("shylendra_products_changed", loadLive);
+      window.removeEventListener("storage", loadLive);
+    };
   }, []);
 
   const baseActive = laboratoryEquipmentCategories.find((c) => c.id === activeId)!;
 
   const active = useMemo(() => {
-    const items = baseActive.products.map((p) => ({ ...p }));
+    const deletedKeys = getDeletedProductKeys();
+    const items = baseActive.products
+      .filter((p) => !isProductDeleted(p, deletedKeys))
+      .map((p) => ({ ...p }));
 
     const dbLab = liveProducts.filter((p) => {
       const pInd = Array.isArray(p.industries) ? p.industries : [];

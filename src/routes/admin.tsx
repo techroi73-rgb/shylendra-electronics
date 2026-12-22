@@ -318,10 +318,24 @@ function AdminPage() {
         setDbStatus(statusRes);
       }
 
-      // 1. Products: Combine server products, static catalog, and any local client edits
+      // 1. Products: Use server products when available (so deletions stay deleted), else staticCatalog
       let baseProducts: any[] = [];
       if (Array.isArray(prodRes) && prodRes.length > 0) {
         baseProducts = mergeProducts(staticCatalog, prodRes);
+        const serverKeys = new Set(
+          prodRes.flatMap((p: any) => [
+            p.slug ? String(p.slug).toLowerCase().trim() : "",
+            p.id !== undefined ? String(p.id).toLowerCase().trim() : "",
+          ]).filter(Boolean)
+        );
+        // Only keep static items not explicitly deleted on server (if server returned full catalog)
+        if (statusRes?.connected === false || prodRes.length >= 20) {
+          baseProducts = baseProducts.filter((p) => {
+            const s = (p.slug || "").toLowerCase().trim();
+            const id = String(p.id || "").toLowerCase().trim();
+            return (s && serverKeys.has(s)) || (id && serverKeys.has(id));
+          });
+        }
       } else {
         baseProducts = [...staticCatalog];
       }
@@ -439,12 +453,14 @@ function AdminPage() {
   const openCreateModal = () => {
     setEditingItem({
       name: "",
-      category: "Power Sector",
+      category: "Power Sector / GENERATING PLANT",
       brand: "Chauvin Arnoux",
       description: "",
       overview: "",
       image: "",
+      industries: ["Power Sector"],
       powerSectorCategory: "generating-plant",
+      power_sector_category: "generating-plant",
       featured: false
     });
     setFeaturesText("");
@@ -453,7 +469,20 @@ function AdminPage() {
   };
 
   const openEditModal = (p: any) => {
-    setEditingItem({ ...p });
+    let parsedIndustries = p.industries || [];
+    if (typeof parsedIndustries === "string") {
+      try { parsedIndustries = JSON.parse(parsedIndustries); } catch { parsedIndustries = [parsedIndustries]; }
+    }
+    if (!Array.isArray(parsedIndustries)) parsedIndustries = [];
+
+    setEditingItem({
+      ...p,
+      industries: parsedIndustries,
+      powerSectorCategory: p.powerSectorCategory || p.power_sector_category || "",
+      power_sector_category: p.power_sector_category || p.powerSectorCategory || "",
+      railwayCategory: p.railwayCategory || p.railway_category || "",
+      railway_category: p.railway_category || p.railwayCategory || "",
+    });
     const feat = p.features || [];
     setFeaturesText(Array.isArray(feat) ? feat.join("\n") : (feat || ""));
     let parsedSpecs = p.specs || [];
@@ -547,25 +576,48 @@ function AdminPage() {
     const generatedSlug = editingItem.slug || editingItem.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const generatedId = editingItem.id || generatedSlug;
 
+    const resolvedPowerCat = editingItem.powerSectorCategory || editingItem.power_sector_category || undefined;
+    const resolvedRailCat = editingItem.railwayCategory || editingItem.railway_category || undefined;
+    const resolvedIndustries =
+      Array.isArray(editingItem.industries) && editingItem.industries.length > 0
+        ? editingItem.industries
+        : resolvedPowerCat
+          ? ["Power Sector"]
+          : resolvedRailCat
+            ? ["Railways & Metro"]
+            : ["Power Sector"];
+
     const payload = {
       ...editingItem,
       id: generatedId,
       slug: generatedSlug,
+      industries: resolvedIndustries,
+      powerSectorCategory: resolvedPowerCat,
+      power_sector_category: resolvedPowerCat || null,
+      railwayCategory: resolvedRailCat,
+      railway_category: resolvedRailCat || null,
       features: parsedFeatures,
       specs: filteredSpecs,
     };
+    delete (payload as any)._deleted;
 
+    let apiOk = false;
     try {
-      await fetch("/api/products", {
+      const saveRes = await fetch("/api/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      apiOk = saveRes.ok;
+      if (!saveRes.ok) {
+        const errData = await saveRes.json().catch(() => ({}));
+        console.error("Server error saving product:", errData);
+      }
     } catch (err) {
       console.error("Error saving product to backend:", err);
     }
 
-    // Persist to LocalStorage so edits and additions are immediately visible and preserved on Vercel
+    // Persist to LocalStorage so edits and additions are immediately visible across all tabs/pages
     try {
       const localProds = JSON.parse(localStorage.getItem("admin_products_override") || "[]");
       const filtered = localProds.filter((p: any) => p.slug !== payload.slug && p.id !== payload.id);
@@ -577,6 +629,9 @@ function AdminPage() {
     setModalOpen(false);
     fetchData();
     setLoading(false);
+    if (!apiOk) {
+      alert("Saved locally in this browser, but the server API returned an error. Check server/DB status.");
+    }
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
@@ -1021,14 +1076,14 @@ function AdminPage() {
                             </td>
                             <td className="px-6 py-4 text-xs font-medium text-slate-600">
                               <p>{p.category}</p>
-                              {p.power_sector_category && (
+                              {(p.power_sector_category || p.powerSectorCategory) && (
                                 <span className="inline-block mt-1 px-2 py-0.5 text-[10px] bg-amber-100 text-amber-800 rounded font-semibold uppercase">
-                                  {p.power_sector_category}
+                                  {p.power_sector_category || p.powerSectorCategory}
                                 </span>
                               )}
-                              {p.railway_category && (
+                              {(p.railway_category || p.railwayCategory) && (
                                 <span className="inline-block mt-1 px-2 py-0.5 text-[10px] bg-blue-100 text-blue-800 rounded font-semibold uppercase">
-                                  {p.railway_category}
+                                  {p.railway_category || p.railwayCategory}
                                 </span>
                               )}
                             </td>
@@ -1310,6 +1365,15 @@ function AdminPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
+                    {inquiries.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="px-6 py-10 text-center text-sm text-slate-500">
+                          {dbStatus?.connected === false
+                            ? "No local enquiries saved yet. (Production enquiries live in PostgreSQL on your Ubuntu server — this local PC cannot reach port 5432 on the server.)"
+                            : "No enquiries submitted yet."}
+                        </td>
+                      </tr>
+                    )}
                     {inquiries.map((inq) => (
                       <tr key={inq.id} className="hover:bg-slate-50 transition-colors">
                         <td className="px-6 py-4 text-xs text-slate-500 font-medium whitespace-nowrap">
@@ -1460,6 +1524,15 @@ function AdminPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
+                    {applications.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="px-6 py-10 text-center text-sm text-slate-500">
+                          {dbStatus?.connected === false
+                            ? "No local job applications saved yet. (Production applications live in PostgreSQL on your Ubuntu server — this local PC cannot reach port 5432 on the server.)"
+                            : "No job applications submitted yet."}
+                        </td>
+                      </tr>
+                    )}
                     {applications.map((app) => (
                       <tr key={app.id} className="hover:bg-slate-50 transition-colors">
                         <td className="px-6 py-4 text-xs text-slate-500 font-medium">

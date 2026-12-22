@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Wrench } from "lucide-react";
 import { AnimatedIndustryBanner } from "./AnimatedIndustryBanner";
 import { EnquiryModal } from "./EnquiryModal";
+import { fetchLiveProductsWithOverrides, getDeletedProductKeys, isProductDeleted } from "../lib/use-catalog";
 
 import bannerAsset from "../assets/plant-maintenance-banner.jpg";
 import vatImg from "../assets/product-pm-vat.png";
@@ -143,39 +144,72 @@ export function PlantMaintenanceSection() {
  const [liveProducts, setLiveProducts] = useState<any[]>([]);
 
  useEffect(() => {
-   fetch("/api/products")
-     .then((r) => r.json())
-     .then((data) => {
-       if (Array.isArray(data)) setLiveProducts(data);
-     })
-     .catch((err) => console.error(err));
+   const loadLive = () => {
+     fetchLiveProductsWithOverrides()
+       .then((data) => setLiveProducts(data))
+       .catch((err) => console.error(err));
+   };
+   loadLive();
+   window.addEventListener("shylendra_products_changed", loadLive);
+   window.addEventListener("storage", loadLive);
+   return () => {
+     window.removeEventListener("shylendra_products_changed", loadLive);
+     window.removeEventListener("storage", loadLive);
+   };
  }, []);
 
  const baseActive = plantMaintenanceCategories.find((c) => c.id === activeId)!;
 
  const active = useMemo(() => {
+   const deletedKeys = getDeletedProductKeys();
+   const items = baseActive.products
+     .filter((p) => !isProductDeleted(p, deletedKeys))
+     .map((p) => ({ ...p }));
+
    const dbPlant = liveProducts.filter((p) => {
      const pInd = Array.isArray(p.industries) ? p.industries : [];
      return pInd.includes("Plant Maintenance") || (p.category && (p.category.toLowerCase().includes("plant") || p.category.toLowerCase().includes("maintenance")));
-   }).map((p) => ({
-     id: p.id || p.slug,
-     title: p.name || p.title,
-     image: p.image || "/assets/product-placeholder.png",
-     category: p.category || "Plant Maintenance",
-     brand: p.brand,
-     shortDescription: p.description || p.overview || "",
-     features: Array.isArray(p.features) ? p.features : [],
-     slug: p.slug || p.id,
-     quoteSubject: p.name || p.title,
-     imageAlt: p.name || p.title,
-   }));
+   });
 
-   const staticSlugs = new Set(baseActive.products.map((p) => p.slug || p.id));
-   const newPlant = dbPlant.filter((p) => !staticSlugs.has(p.slug) && !staticSlugs.has(p.id));
+   for (const p of dbPlant) {
+     const pSlug = (p.slug || p.id || "").toLowerCase().trim();
+     const pId = (p.id ? String(p.id) : "").toLowerCase().trim();
+     const pTitle = (p.name || p.title || "").toLowerCase().trim();
+
+     const existingIdx = items.findIndex((item) => {
+       const itemSlug = (item.slug || item.id || "").toLowerCase().trim();
+       const itemId = (item.id ? String(item.id) : "").toLowerCase().trim();
+       const itemTitle = (item.title || "").toLowerCase().trim();
+       return (
+         (pSlug && (itemSlug === pSlug || itemId === pSlug)) ||
+         (pId && (itemId === pId || itemSlug === pId)) ||
+         (pTitle && itemTitle === pTitle)
+       );
+     });
+
+     const normalized = {
+       id: p.id || p.slug,
+       title: p.name || p.title,
+       image: p.image && !p.image.includes("placeholder") ? p.image : (existingIdx !== -1 ? items[existingIdx].image : "/assets/product-placeholder.png"),
+       category: p.category || "Plant Maintenance",
+       brand: p.brand || (existingIdx !== -1 ? items[existingIdx].brand : undefined),
+       shortDescription: p.description || p.overview || (existingIdx !== -1 ? items[existingIdx].shortDescription : ""),
+       features: Array.isArray(p.features) && p.features.length > 0 ? p.features : (existingIdx !== -1 ? items[existingIdx].features : []),
+       slug: p.slug || p.id,
+       quoteSubject: p.name || p.title,
+       imageAlt: p.name || p.title,
+     };
+
+     if (existingIdx !== -1) {
+       items[existingIdx] = { ...items[existingIdx], ...normalized };
+     } else {
+       items.push(normalized);
+     }
+   }
 
    return {
      ...baseActive,
-     products: [...baseActive.products, ...newPlant],
+     products: items,
    };
  }, [baseActive, liveProducts]);
 

@@ -146,6 +146,67 @@ export function mergeProducts(baseList: Product[], overrides: any[]): Product[] 
   return result;
 }
 
+export function getLocalProductOverrides(): any[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = JSON.parse(localStorage.getItem("admin_products_override") || "[]");
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+export function getDeletedProductKeys(): Set<string> {
+  const keys = new Set<string>();
+  for (const item of getLocalProductOverrides()) {
+    if (item && item._deleted) {
+      if (item.slug) keys.add(String(item.slug).toLowerCase().trim());
+      if (item.id) keys.add(String(item.id).toLowerCase().trim());
+    }
+  }
+  return keys;
+}
+
+export async function fetchLiveProductsWithOverrides(): Promise<any[]> {
+  let serverProds: any[] = [];
+  try {
+    const res = await fetch("/api/products");
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) serverProds = data;
+    }
+  } catch {}
+
+  const local = getLocalProductOverrides();
+  const byKey = new Map<string, any>();
+
+  for (const p of serverProds) {
+    if (!p) continue;
+    const key = (p.slug || p.id || "").toLowerCase().trim();
+    if (key) byKey.set(key, p);
+  }
+
+  for (const p of local) {
+    if (!p) continue;
+    const key = (p.slug || p.id || "").toLowerCase().trim();
+    if (!key) continue;
+    if (p._deleted) {
+      byKey.delete(key);
+    } else {
+      const prev = byKey.get(key);
+      byKey.set(key, prev ? { ...prev, ...p } : p);
+    }
+  }
+
+  return Array.from(byKey.values());
+}
+
+export function isProductDeleted(item: { slug?: string; id?: string | number }, deletedKeys: Set<string>): boolean {
+  const s = item.slug ? String(item.slug).toLowerCase().trim() : "";
+  const id = item.id !== undefined ? String(item.id).toLowerCase().trim() : "";
+  return (Boolean(s) && deletedKeys.has(s)) || (Boolean(id) && deletedKeys.has(id));
+}
+
 export function getInitialProducts(): Product[] {
   if (typeof window === "undefined") {
     return staticCatalog;
@@ -172,7 +233,7 @@ export function useProducts() {
       if (res.ok) {
         const serverProds = await res.json();
         if (Array.isArray(serverProds) && serverProds.length > 0) {
-          combined = mergeProducts(staticCatalog, serverProds);
+          combined = serverProds.map((p) => normalizeProduct(p));
         }
       }
     } catch (_err) {
@@ -180,8 +241,8 @@ export function useProducts() {
     }
 
     try {
-      const local = JSON.parse(localStorage.getItem("admin_products_override") || "[]");
-      if (Array.isArray(local) && local.length > 0) {
+      const local = getLocalProductOverrides();
+      if (local.length > 0) {
         combined = mergeProducts(combined, local);
       }
     } catch {}

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fallbackProducts } from "./static-fallback";
+import { fallbackProducts, fallbackInquiries, fallbackApplications } from "./static-fallback";
 
 type LocalStoreData = {
   products: Record<string, any>;
@@ -13,19 +13,23 @@ type LocalStoreData = {
 const STORE_DIR = path.resolve(process.cwd(), "data");
 const STORE_PATH = path.join(STORE_DIR, "local-store.json");
 
-function emptyStore(): LocalStoreData {
+function seedStore(): LocalStoreData {
   return {
     products: {},
     deletedProductKeys: [],
     settings: {},
-    inquiries: [],
-    applications: [],
+    inquiries: Array.isArray(fallbackInquiries) ? fallbackInquiries.map((i) => ({ ...i })) : [],
+    applications: Array.isArray(fallbackApplications) ? fallbackApplications.map((a) => ({ ...a })) : [],
   };
 }
 
 function readStore(): LocalStoreData {
   try {
-    if (!fs.existsSync(STORE_PATH)) return emptyStore();
+    if (!fs.existsSync(STORE_PATH)) {
+      const seeded = seedStore();
+      writeStore(seeded);
+      return seeded;
+    }
     const raw = fs.readFileSync(STORE_PATH, "utf8");
     const parsed = JSON.parse(raw);
     return {
@@ -36,7 +40,7 @@ function readStore(): LocalStoreData {
       applications: Array.isArray(parsed.applications) ? parsed.applications : [],
     };
   } catch {
-    return emptyStore();
+    return seedStore();
   }
 }
 

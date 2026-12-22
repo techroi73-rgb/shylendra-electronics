@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { SiteLayout } from "../components/layout/SiteLayout";
 import { EnquiryModal } from "../components/EnquiryModal";
+import { fetchLiveProductsWithOverrides, getDeletedProductKeys, isProductDeleted } from "../lib/use-catalog";
 import cbKit from "../assets/product-circuit-breaker-kit.png";
 import tanDelta from "../assets/product-tan-delta-kit.png";
 import relayKit from "../assets/product-drts64.png";
@@ -113,38 +114,69 @@ const initialProducts: Product[] = [
 function GeneratingPlantPage() {
   const [productsList, setProductsList] = useState<Product[]>(initialProducts);
 
-  useEffect(() => {
-    fetch("/api/products")
-      .then((r) => r.json())
+  const loadLive = () => {
+    const deletedKeys = getDeletedProductKeys();
+    fetchLiveProductsWithOverrides()
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          const matched = data.filter(
-            (p) =>
-              p.power_sector_category === "generating-plant" ||
-              p.category?.toLowerCase().includes("generating plant") ||
-              [
-                "Circuit Breaker Test Kit",
-                "Capacitance and Tan Delta testing kit",
-                "Relay test kit",
-                "DC micro-ohmmeter 200A",
-                "Winding Resistance Test set",
-                "Insulation Resistance tester from 1kV to 15kV",
-              ].some((n) => p.name?.toLowerCase().includes(n.toLowerCase()))
-          );
-          if (matched.length > 0) {
-            setProductsList(
-              matched.map((p) => ({
-                name: p.name,
-                category: "GENERATING PLANT",
-                img: p.image || p.img,
-                description: p.description,
-                features: Array.isArray(p.features) ? p.features : [],
-              }))
-            );
+        const result: Product[] = initialProducts
+          .filter((item) => !isProductDeleted({ slug: item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") }, deletedKeys))
+          .map((item) => ({ ...item }));
+
+        const matched = data.filter(
+          (p) =>
+            p.power_sector_category === "generating-plant" ||
+            p.powerSectorCategory === "generating-plant" ||
+            p.category?.toLowerCase().includes("generating plant") ||
+            [
+              "Circuit Breaker Test Kit",
+              "Capacitance and Tan Delta testing kit",
+              "Relay test kit",
+              "DC micro-ohmmeter 200A",
+              "Winding Resistance Test set",
+              "Insulation Resistance tester from 1kV to 15kV",
+            ].some((n) => p.name?.toLowerCase().includes(n.toLowerCase()))
+        );
+
+        for (const p of matched) {
+          const pTitle = (p.name || p.title || "").toLowerCase().trim();
+          const pSlug = (p.slug || p.id || "").toLowerCase().trim();
+          const existingIdx = result.findIndex((item) => {
+            const itemTitle = (item.name || "").toLowerCase().trim();
+            const itemSlug = itemTitle.replace(/[^a-z0-9]+/g, "-");
+            return (pTitle && itemTitle === pTitle) || (pSlug && itemSlug === pSlug);
+          });
+          if (existingIdx !== -1) {
+            const cur = result[existingIdx];
+            result[existingIdx] = {
+              ...cur,
+              name: p.name || cur.name,
+              img: p.image && !String(p.image).includes("placeholder") ? p.image : cur.img,
+              description: p.description || cur.description,
+              features: Array.isArray(p.features) && p.features.length > 0 ? p.features : cur.features,
+            };
+          } else {
+            result.push({
+              name: p.name,
+              category: "GENERATING PLANT",
+              img: p.image || p.img || "/assets/product-placeholder.png",
+              description: p.description,
+              features: Array.isArray(p.features) ? p.features : [],
+            });
           }
         }
+        setProductsList(result);
       })
       .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadLive();
+    window.addEventListener("shylendra_products_changed", loadLive);
+    window.addEventListener("storage", loadLive);
+    return () => {
+      window.removeEventListener("shylendra_products_changed", loadLive);
+      window.removeEventListener("storage", loadLive);
+    };
   }, []);
 
   return (

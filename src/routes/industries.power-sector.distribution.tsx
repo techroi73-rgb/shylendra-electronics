@@ -3,6 +3,7 @@ import { createFileRoute, Link } from"@tanstack/react-router";
 import { ArrowRight, CheckCircle2 } from"lucide-react";
 import { SiteLayout } from"../components/layout/SiteLayout";
 import { EnquiryModal } from"../components/EnquiryModal";
+import { fetchLiveProductsWithOverrides, getDeletedProductKeys, isProductDeleted } from "../lib/use-catalog";
 import insulationTester1kv from"../assets/product-insulation-tester-1kv.png";
 import earthTester from"../assets/product-earth-tester.png";
 import powerQualityAnalyser from"../assets/product-power-quality-analyser.png";
@@ -88,52 +89,53 @@ function DistributionPage() {
   const [productsList, setProductsList] = useState<Product[]>(products);
 
   const loadLive = () => {
-    fetch("/api/products")
-      .then((r) => r.json())
+    const deletedKeys = getDeletedProductKeys();
+    fetchLiveProductsWithOverrides()
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          const matched = data.filter(
-            (p) =>
-              p.power_sector_category === "distribution" ||
-              p.powerSectorCategory === "distribution" ||
-              p.category?.toLowerCase().includes("distribution")
-          );
+        const matched = data.filter(
+          (p) =>
+            p.power_sector_category === "distribution" ||
+            p.powerSectorCategory === "distribution" ||
+            p.category?.toLowerCase().includes("distribution")
+        );
 
-          const result: Product[] = products.map((item) => ({ ...item }));
+        const result: Product[] = products
+          .filter((item) => !isProductDeleted({ slug: item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") }, deletedKeys))
+          .map((item) => ({ ...item }));
 
-          for (const p of matched) {
-            const pSlug = (p.slug || p.id || "").toLowerCase().trim();
-            const pTitle = (p.name || p.title || "").toLowerCase().trim();
+        for (const p of matched) {
+          const pSlug = (p.slug || p.id || "").toLowerCase().trim();
+          const pTitle = (p.name || p.title || "").toLowerCase().trim();
 
-            const existingIdx = result.findIndex((item) => {
-              const itemTitle = (item.name || "").toLowerCase().trim();
-              return (
-                (pSlug && itemTitle.includes(pSlug)) ||
-                (pTitle && itemTitle === pTitle)
-              );
+          const existingIdx = result.findIndex((item) => {
+            const itemTitle = (item.name || "").toLowerCase().trim();
+            const itemSlug = itemTitle.replace(/[^a-z0-9]+/g, "-");
+            return (
+              (pSlug && (itemSlug === pSlug || itemTitle.includes(pSlug))) ||
+              (pTitle && itemTitle === pTitle)
+            );
+          });
+
+          if (existingIdx !== -1) {
+            const cur = result[existingIdx];
+            result[existingIdx] = {
+              ...cur,
+              name: p.name || cur.name,
+              category: "Power Sector / Distribution",
+              img: p.image && !String(p.image).includes("placeholder") ? p.image : cur.img,
+              features: Array.isArray(p.features) && p.features.length > 0 ? p.features : cur.features,
+            };
+          } else {
+            result.push({
+              name: p.name,
+              category: "Power Sector / Distribution",
+              img: p.image || "/assets/product-placeholder.png",
+              features: Array.isArray(p.features) ? p.features : [],
             });
-
-            if (existingIdx !== -1) {
-              const cur = result[existingIdx];
-              result[existingIdx] = {
-                ...cur,
-                name: p.name || cur.name,
-                category: "Power Sector / Distribution",
-                img: p.image && !p.image.includes("placeholder") ? p.image : cur.img,
-                features: Array.isArray(p.features) && p.features.length > 0 ? p.features : cur.features,
-              };
-            } else {
-              result.push({
-                name: p.name,
-                category: "Power Sector / Distribution",
-                img: p.image || "/assets/product-placeholder.png",
-                features: Array.isArray(p.features) ? p.features : [],
-              });
-            }
           }
-
-          setProductsList(result);
         }
+
+        setProductsList(result);
       })
       .catch(() => {});
   };
@@ -141,7 +143,11 @@ function DistributionPage() {
   useEffect(() => {
     loadLive();
     window.addEventListener("shylendra_products_changed", loadLive);
-    return () => window.removeEventListener("shylendra_products_changed", loadLive);
+    window.addEventListener("storage", loadLive);
+    return () => {
+      window.removeEventListener("shylendra_products_changed", loadLive);
+      window.removeEventListener("storage", loadLive);
+    };
   }, []);
 
   return (

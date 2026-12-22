@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { EnquiryModal } from "./EnquiryModal";
+import { fetchLiveProductsWithOverrides, getDeletedProductKeys, isProductDeleted } from "../lib/use-catalog";
 
 // Local Banner Image Assets
 const BANNER_GENERATING = "/assets/industries/power-sector/generating-plant-banner.webp";
@@ -406,18 +407,27 @@ export function PowerSectorPageContent() {
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
-    fetch("/api/products")
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data)) setLiveProducts(data);
-      })
-      .catch((err) => console.error(err));
+    const loadLive = () => {
+      fetchLiveProductsWithOverrides()
+        .then((data) => setLiveProducts(data))
+        .catch((err) => console.error(err));
+    };
+    loadLive();
+    window.addEventListener("shylendra_products_changed", loadLive);
+    window.addEventListener("storage", loadLive);
+    return () => {
+      window.removeEventListener("shylendra_products_changed", loadLive);
+      window.removeEventListener("storage", loadLive);
+    };
   }, []);
 
   const pageData = useMemo(() => {
+    const deletedKeys = getDeletedProductKeys();
     return POWER_SECTOR_PAGE_DATA.map((sec) => {
-      // Start with the base section products
-      const items: PowerProduct[] = sec.products.map((p) => ({ ...p }));
+      // Start with the base section products (excluding deleted)
+      const items: PowerProduct[] = sec.products
+        .filter((p) => !isProductDeleted(p, deletedKeys))
+        .map((p) => ({ ...p }));
 
       // Find any live products for this section from the database/API
       const dbProds = liveProducts.filter((p) => {

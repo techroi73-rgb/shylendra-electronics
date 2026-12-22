@@ -102,6 +102,8 @@ if (process.env.NODE_ENV !== "production") {
 
 let activePool = primaryPool;
 let secondaryPool = altPool;
+let dbOfflineUntil = 0;
+const DB_OFFLINE_COOLDOWN_MS = 20000;
 
 export const pool = activePool;
 
@@ -110,8 +112,14 @@ export async function query<R extends QueryResultRow = any>(
   params?: any[]
 ): Promise<QueryResult<R>> {
   const start = Date.now();
+  if (dbOfflineUntil > Date.now()) {
+    const err: any = new Error("PostgreSQL temporarily offline (cooldown active)");
+    err.code = "ECONNREFUSED";
+    throw err;
+  }
   try {
     const res = await activePool.query(text, params) as QueryResult<R>;
+    dbOfflineUntil = 0;
     if (process.env.NODE_ENV === "development") {
       console.log("[PostgreSQL Query]", { text: text.slice(0, 80), duration: Date.now() - start, rows: res.rowCount });
     }
@@ -133,10 +141,12 @@ export async function query<R extends QueryResultRow = any>(
         const temp = activePool;
         activePool = secondaryPool;
         secondaryPool = temp;
+        dbOfflineUntil = 0;
         console.log(`[PostgreSQL] Swapped to healthy database pool.`);
         return res;
       } catch (altErr: any) {
-        console.error(`[PostgreSQL] Both database pools failed.`, altErr.message);
+        dbOfflineUntil = Date.now() + DB_OFFLINE_COOLDOWN_MS;
+        console.error(`[PostgreSQL] Both database pools failed (cooling down 20s).`, altErr.message);
         throw altErr;
       }
     }

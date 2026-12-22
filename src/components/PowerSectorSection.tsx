@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link } from"@tanstack/react-router";
 import { ArrowRight, ChevronLeft, ChevronRight, CheckCircle2 } from"lucide-react";
 import { EnquiryModal } from "./EnquiryModal";
+import { fetchLiveProductsWithOverrides, getDeletedProductKeys, isProductDeleted } from "../lib/use-catalog";
 
 import bannerAsset from"../assets/power-sector-banner.jpg";
 // Generating Plant
@@ -243,18 +244,27 @@ export function PowerSectorSection({ stackButtons = false }: { stackButtons?: bo
   const [liveProducts, setLiveProducts] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch("/api/products")
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data)) setLiveProducts(data);
-      })
-      .catch((err) => console.error("Error loading power sector products:", err));
+    const loadLive = () => {
+      fetchLiveProductsWithOverrides()
+        .then((data) => setLiveProducts(data))
+        .catch((err) => console.error("Error loading power sector products:", err));
+    };
+    loadLive();
+    window.addEventListener("shylendra_products_changed", loadLive);
+    window.addEventListener("storage", loadLive);
+    return () => {
+      window.removeEventListener("shylendra_products_changed", loadLive);
+      window.removeEventListener("storage", loadLive);
+    };
   }, []);
 
   const active = powerSectorCategories.find((c) => c.id === activeId)!;
 
   const currentProducts = useMemo(() => {
-    const staticProds = active.products;
+    const deletedKeys = getDeletedProductKeys();
+    const staticProds = active.products
+      .filter((p) => !isProductDeleted(p, deletedKeys))
+      .map((p) => ({ ...p }));
     if (liveProducts.length === 0) return staticProds;
 
     const dbProds = liveProducts.filter((p) => {
@@ -277,16 +287,34 @@ export function PowerSectorSection({ stackButtons = false }: { stackButtons?: bo
       return {
         id: p.slug || p.id,
         title: p.title || p.name,
-        image: p.image || p.img || cbKit,
+        image: p.image && !String(p.image).includes("placeholder") ? p.image : cbKit,
         shortDescription: p.short_description || p.description || "High precision power sector equipment",
         features: feats,
       };
     });
 
-    const dbTitles = new Set(dbProds.map((p) => p.title.toLowerCase().trim()));
-    const remainingStatic = staticProds.filter((p) => !dbTitles.has(p.title.toLowerCase().trim()));
+    const items = [...staticProds];
+    for (const dp of dbProds) {
+      const dpId = String(dp.id || "").toLowerCase().trim();
+      const dpTitle = String(dp.title || "").toLowerCase().trim();
+      const idx = items.findIndex(
+        (sp) =>
+          String(sp.id || "").toLowerCase().trim() === dpId ||
+          String(sp.title || "").toLowerCase().trim() === dpTitle
+      );
+      if (idx !== -1) {
+        items[idx] = {
+          ...items[idx],
+          ...dp,
+          image: dp.image === cbKit && items[idx].image ? items[idx].image : dp.image,
+          features: dp.features.length > 0 ? dp.features : items[idx].features,
+        };
+      } else {
+        items.push(dp);
+      }
+    }
 
-    return [...dbProds, ...remainingStatic];
+    return items;
   }, [active, activeId, liveProducts]);
 
   const [modalOpen, setModalOpen] = useState(false);
