@@ -3,6 +3,21 @@ import { getStorageFile, saveStorageFile, listStorageFiles, deleteStorageFile } 
 import bcrypt from "bcryptjs";
 import { fallbackProducts, fallbackBrands } from "./static-fallback";
 import { sendEnquiryNotification, sendTestEmail, getSmtpConfig, verifySmtpConnection } from "./mailer";
+import {
+  localGetAllProducts,
+  localGetProductBySlugOrId,
+  localUpsertProduct,
+  localDeleteProduct,
+  localGetSettings,
+  localSaveSettings,
+  localGetInquiries,
+  localAddInquiry,
+  localUpdateInquiryStatus,
+  localDeleteInquiry,
+  localGetApplications,
+  localAddApplication,
+  localDeleteApplication,
+} from "./local-store";
 
 // In-memory deduplication cache for contact inquiries across all pages
 const recentInquiryMap = new Map<string, number>();
@@ -300,9 +315,11 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
           headers: { "Content-Type": "application/json" },
         });
       } catch (_err) {
-        let fallback = [...fallbackProducts];
+        let fallback = localGetAllProducts();
         if (category) fallback = fallback.filter((p) => p.category === category);
         if (brand) fallback = fallback.filter((p) => p.brand === brand);
+        if (powerSectorCategory) fallback = fallback.filter((p) => (p.powerSectorCategory || p.power_sector_category) === powerSectorCategory);
+        if (railwayCategory) fallback = fallback.filter((p) => (p.railwayCategory || p.railway_category) === railwayCategory);
         if (featured === "true") fallback = fallback.filter((p) => p.featured);
         return new Response(JSON.stringify(fallback), {
           status: 200,
@@ -323,7 +340,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         }
       } catch (_err) {}
 
-      const item = fallbackProducts.find((p) => p.slug === slug || p.id === slug);
+      const item = localGetProductBySlugOrId(slug);
       if (item) {
         return new Response(JSON.stringify(item), {
           status: 200,
@@ -386,10 +403,27 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
           );
         }
       } catch (dbErr: any) {
-        console.error("[API Products Save Error]", dbErr?.message);
-        return new Response(JSON.stringify({ success: false, error: dbErr?.message }), {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
+        console.warn("[API Products Save] PostgreSQL offline, saving to local-store:", dbErr?.message);
+        localUpsertProduct({
+          id: prodId,
+          slug: prodSlug,
+          name,
+          category: category || "General",
+          brand: brand || "",
+          image: image || "",
+          gallery: gallery || [],
+          description: description || "",
+          overview: overview || "",
+          features: features || [],
+          specs: specs || [],
+          applications: applications || [],
+          industries: industries || [],
+          downloads: downloads || [],
+          featured: Boolean(featured),
+          powerSectorCategory: powerSectorCategory || power_sector_category || undefined,
+          power_sector_category: powerSectorCategory || power_sector_category || undefined,
+          railwayCategory: railwayCategory || railway_category || undefined,
+          railway_category: railwayCategory || railway_category || undefined,
         });
       }
 
@@ -404,7 +438,8 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       try {
         await query("DELETE FROM products WHERE id = $1 OR slug = $1", [idOrSlug]);
       } catch (_dbErr) {
-        console.warn("Database offline during product delete, returning success for client fallback");
+        console.warn("Database offline during product delete, deleting from local-store");
+        localDeleteProduct(idOrSlug);
       }
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
@@ -604,7 +639,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
           headers: { "Content-Type": "application/json" },
         });
       } catch (_err) {
-        const sanitizedDefault = { ...defaultSettings };
+        const sanitizedDefault = { ...defaultSettings, ...localGetSettings() };
         delete (sanitizedDefault as any).smtp_pass;
         return new Response(JSON.stringify(sanitizedDefault), {
           status: 200,
@@ -624,7 +659,8 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
           );
         }
       } catch (_dbErr) {
-        console.warn("Database offline during settings save");
+        console.warn("Database offline during settings save, saving to local-store");
+        localSaveSettings(body);
       }
       return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
@@ -846,7 +882,8 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
           dbInserted = true;
         }
       } catch (dbErr: any) {
-        console.error("[PostgreSQL Contact Insert Error]", dbErr.message);
+        console.warn("[PostgreSQL Contact Insert] DB offline, saving to local-store:", dbErr.message);
+        localAddInquiry(inquiryRecord);
       }
 
       // 5. Asynchronously dispatch SMTP email notification in background (non-blocking for instant UI response)
@@ -984,7 +1021,7 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         const res = await query("SELECT * FROM contact_inquiries ORDER BY created_at DESC");
         return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
       } catch (_err) {
-        return new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } });
+        return new Response(JSON.stringify(localGetInquiries()), { status: 200, headers: { "Content-Type": "application/json" } });
       }
     }
 
@@ -993,7 +1030,9 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       const { status } = await request.json();
       try {
         await query("UPDATE contact_inquiries SET status = $1 WHERE id = $2", [status, id]);
-      } catch (_dbErr) {}
+      } catch (_dbErr) {
+        localUpdateInquiryStatus(id, status);
+      }
       return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
 
@@ -1001,7 +1040,9 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
       const id = pathname.replace("/api/admin/inquiries/", "");
       try {
         await query("DELETE FROM contact_inquiries WHERE id = $1", [id]);
-      } catch (_dbErr) {}
+      } catch (_dbErr) {
+        localDeleteInquiry(id);
+      }
       return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
 
@@ -1167,11 +1208,20 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         );
         application = res.rows[0] || {};
       } catch (dbErr: any) {
-        console.error("[Career Application DB Insert Error]", dbErr.message);
-        return new Response(
-          JSON.stringify({ error: "Failed to save application. Please try again." }),
-          { status: 500, headers: { "Content-Type": "application/json" } }
-        );
+        console.warn("[Career Application DB Insert] DB offline, saving to local-store:", dbErr.message);
+        application = {
+          id: Date.now(),
+          job_id: jobId || null,
+          job_title: jobTitle,
+          applicant_name: name,
+          email,
+          phone,
+          resume_file_id: resumeFileId,
+          resume_url: resumeUrl,
+          message,
+          created_at: new Date().toISOString(),
+        };
+        localAddApplication(application);
       }
 
       // Resolve full public URL for View / Download buttons in email
@@ -1223,14 +1273,18 @@ export async function handleApiRequest(request: Request): Promise<Response | nul
         const res = await query("SELECT * FROM job_applications ORDER BY created_at DESC");
         return new Response(JSON.stringify(res.rows), { status: 200, headers: { "Content-Type": "application/json" } });
       } catch (err: any) {
-        console.error("[Applications API Error]", err?.message);
-        return new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } });
+        console.warn("[Applications API] DB offline, reading local-store:", err?.message);
+        return new Response(JSON.stringify(localGetApplications()), { status: 200, headers: { "Content-Type": "application/json" } });
       }
     }
 
     if (pathname.startsWith("/api/admin/applications/") && request.method === "DELETE") {
       const id = pathname.replace("/api/admin/applications/", "");
-      await query("DELETE FROM job_applications WHERE id = $1", [id]);
+      try {
+        await query("DELETE FROM job_applications WHERE id = $1", [id]);
+      } catch (_dbErr) {
+        localDeleteApplication(id);
+      }
       return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
 
