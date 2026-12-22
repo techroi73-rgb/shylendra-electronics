@@ -692,6 +692,7 @@ function AdminPage() {
           <nav className="space-y-1.5">
             {[
               { id: "products", label: "Products Catalog", icon: Package, count: products.length },
+              { id: "inquiries", label: "Inquiries & Quotes", icon: Inbox, count: inquiries.length },
               { id: "careers", label: "Applications", icon: Briefcase, count: applications.length },
               { id: "settings", label: "Contact & Settings", icon: Settings },
             ].map((item) => {
